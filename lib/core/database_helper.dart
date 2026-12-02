@@ -43,7 +43,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onConfigure: _onConfigure,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
@@ -65,6 +65,7 @@ class DatabaseHelper {
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     await _migrateLegacyModule2TablesIfNeeded(db);
     await _ensureCoreTables(db);
+    await _ensureUsersUsernameColumn(db);
     await _createModule2Tables(db);
     if (oldVersion < 4) {
       await db.delete('tariff_configs');
@@ -75,6 +76,7 @@ class DatabaseHelper {
   Future<void> _onOpen(Database db) async {
     await _migrateLegacyModule2TablesIfNeeded(db);
     await _ensureCoreTables(db);
+    await _ensureUsersUsernameColumn(db);
     await _createModule2Tables(db);
     final countRes = await db.rawQuery('SELECT COUNT(*) as count FROM tariff_configs');
     final count = Sqflite.firstIntValue(countRes) ?? 0;
@@ -102,11 +104,12 @@ class DatabaseHelper {
   }
 
   Future<void> _ensureCoreTables(Database db) async {
-    // 1. Tabel users (Modul 1)
+    // 1. Tabel users (1 akun terhubung antara username unik dan email unik)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         nama TEXT NOT NULL,
+        username TEXT UNIQUE NOT NULL,
         email TEXT UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
         salt TEXT NOT NULL
@@ -159,6 +162,48 @@ class DatabaseHelper {
         FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
       );
     ''');
+  }
+
+  /// Menambahkan kolom `username` pada tabel `users` lama (jika belum ada)
+  /// dan mengisi otomatis username unik dari email agar akun lama tetap bisa login.
+  Future<void> _ensureUsersUsernameColumn(Database db) async {
+    final cols = await db.rawQuery('PRAGMA table_info(users);');
+    if (cols.isEmpty) return;
+
+    final hasUsername = cols.any((c) => c['name'] == 'username');
+    if (!hasUsername) {
+      await db.execute('ALTER TABLE users ADD COLUMN username TEXT;');
+    }
+
+    final rows = await db.query('users', columns: ['id', 'email', 'username']);
+    for (final row in rows) {
+      final currentUsername = (row['username'] as String?)?.trim() ?? '';
+      if (currentUsername.isEmpty) {
+        final id = row['id'] as int;
+        final email = (row['email'] as String? ?? '').toLowerCase().trim();
+        final rawBase = email.contains('@') ? email.split('@').first : email;
+        final sanitized = rawBase.replaceAll(RegExp(r'[^a-z0-9._]'), '');
+        final base = sanitized.length >= 3 ? sanitized : 'user_$id';
+
+        // Cek apakah base sudah dipakai baris lain
+        final taken = await db.query(
+          'users',
+          columns: ['id'],
+          where: 'username = ? AND id != ?',
+          whereArgs: [base, id],
+          limit: 1,
+        );
+        final assigned = taken.isEmpty ? base : '${base}_$id';
+        await db.update(
+          'users',
+          {'username': assigned},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+      }
+    }
+
+    await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username);');
   }
 
   Future<void> _createModule2Tables(Database db) async {
@@ -337,6 +382,7 @@ class DatabaseHelper {
 
     return await db.insert('users', {
       'nama': 'Pengguna Demo',
+      'username': 'pengguna_demo',
       'email': 'demo@hematenergi.local',
       'password_hash': 'demo',
       'salt': 'demo',

@@ -8,7 +8,9 @@ import 'meter_screen.dart';
 import 'token_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final bool showBackButton;
+
+  const ProfileScreen({super.key, this.showBackButton = true});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -20,6 +22,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final electricity = context.watch<ElectricityProvider>();
     final profile = electricity.profile;
     final tariff = electricity.tariff;
+    final canGoBack = widget.showBackButton && Navigator.of(context).canPop();
 
     return Scaffold(
       backgroundColor: AppConstants.background,
@@ -37,11 +40,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back, color: AppConstants.textPrimary),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                  const SizedBox(width: 8),
+                  if (canGoBack) ...[
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back, color: AppConstants.textPrimary),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                    const SizedBox(width: 8),
+                  ] else
+                    const SizedBox(width: 4),
                   const Text(
                     'Profil listrik',
                     style: TextStyle(

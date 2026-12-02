@@ -18,7 +18,7 @@ class UserRepository {
     }
   }
 
-  /// Ambil user berdasarkan email (lowercase)
+  /// Ambil user berdasarkan email unik (lowercase)
   Future<User?> getUserByEmail(String email) async {
     try {
       final db = await _dbHelper.database;
@@ -26,6 +26,47 @@ class UserRepository {
         'users',
         where: 'email = ?',
         whereArgs: [email.toLowerCase().trim()],
+        limit: 1,
+      );
+
+      if (results.isNotEmpty) {
+        return User.fromMap(results.first);
+      }
+      return null;
+    } catch (e) {
+      throw Exception('Gagal mencari akun pengguna: $e');
+    }
+  }
+
+  /// Ambil user berdasarkan username unik (lowercase)
+  Future<User?> getUserByUsername(String username) async {
+    try {
+      final db = await _dbHelper.database;
+      final results = await db.query(
+        'users',
+        where: 'username = ?',
+        whereArgs: [username.toLowerCase().trim()],
+        limit: 1,
+      );
+
+      if (results.isNotEmpty) {
+        return User.fromMap(results.first);
+      }
+      return null;
+    } catch (e) {
+      throw Exception('Gagal mencari username pengguna: $e');
+    }
+  }
+
+  /// Ambil 1 akun yang sama baik ketika pengguna mengetik Email maupun Username saat Login
+  Future<User?> getUserByEmailOrUsername(String identifier) async {
+    try {
+      final db = await _dbHelper.database;
+      final clean = identifier.toLowerCase().trim();
+      final results = await db.query(
+        'users',
+        where: 'email = ? OR username = ?',
+        whereArgs: [clean, clean],
         limit: 1,
       );
 

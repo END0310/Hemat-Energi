@@ -1,6 +1,7 @@
 class User {
   final int? id;
   final String nama;
+  final String username;
   final String email;
   final String passwordHash;
   final String salt;
@@ -8,6 +9,7 @@ class User {
   User({
     this.id,
     required this.nama,
+    required this.username,
     required this.email,
     required this.passwordHash,
     required this.salt,
@@ -16,7 +18,8 @@ class User {
   Map<String, dynamic> toMap() {
     return {
       if (id != null) 'id': id,
-      'nama': nama,
+      'nama': nama.trim(),
+      'username': username.toLowerCase().trim(),
       'email': email.toLowerCase().trim(),
       'password_hash': passwordHash,
       'salt': salt,
@@ -24,10 +27,15 @@ class User {
   }
 
   factory User.fromMap(Map<String, dynamic> map) {
+    final rawEmail = (map['email'] as String? ?? '').toLowerCase().trim();
+    final rawUsername = (map['username'] as String?)?.toLowerCase().trim();
+    final fallbackUsername = rawEmail.contains('@') ? rawEmail.split('@').first : rawEmail;
+
     return User(
       id: map['id'] as int?,
       nama: map['nama'] as String,
-      email: (map['email'] as String).toLowerCase(),
+      username: (rawUsername != null && rawUsername.isNotEmpty) ? rawUsername : fallbackUsername,
+      email: rawEmail,
       passwordHash: map['password_hash'] as String,
       salt: map['salt'] as String,
     );
@@ -36,6 +44,7 @@ class User {
   User copyWith({
     int? id,
     String? nama,
+    String? username,
     String? email,
     String? passwordHash,
     String? salt,
@@ -43,6 +52,7 @@ class User {
     return User(
       id: id ?? this.id,
       nama: nama ?? this.nama,
+      username: username ?? this.username,
       email: email ?? this.email,
       passwordHash: passwordHash ?? this.passwordHash,
       salt: salt ?? this.salt,

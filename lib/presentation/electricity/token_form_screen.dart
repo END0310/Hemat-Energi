@@ -163,7 +163,7 @@ class _TokenFormScreenState extends State<TokenFormScreen> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: AppConstants.textPrimary),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   const SizedBox(width: 8),
                   Text(

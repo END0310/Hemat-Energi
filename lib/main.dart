@@ -45,11 +45,10 @@ void main() async {
     databaseFactory = databaseFactoryFfi;
   }
 
-  try {
-    await NotificationService.instance.initialize();
-  } catch (_) {}
-
   runApp(const HematEnergiApp());
+
+  // Inisialisasi izin notifikasi dilakukan setelah layar pertama tampil agar tidak menahan splash screen
+  NotificationService.instance.initialize().catchError((_) {});
 }
 
 class HematEnergiApp extends StatelessWidget {

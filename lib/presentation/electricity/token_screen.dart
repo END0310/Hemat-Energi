@@ -74,7 +74,7 @@ class _TokenScreenState extends State<TokenScreen> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: AppConstants.textPrimary),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   const SizedBox(width: 8),
                   const Text(
@@ -420,7 +420,7 @@ class _TokenScreenState extends State<TokenScreen> {
                     Text(
                       _selectedDateRange != null
                           ? 'Coba ubah atau tekan Reset pada filter tanggal di atas.'
-                          : 'Ketuk tombol "+ Tambah Token" di bawah untuk mulai mencatat.',
+                          : 'Ketuk tombol "Tambah Token" di bawah untuk mulai mencatat.',
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: AppConstants.textSecondary, fontSize: 11),
                     ),
@@ -529,7 +529,7 @@ class _TokenScreenState extends State<TokenScreen> {
               );
             },
             icon: const Icon(Icons.add, size: 18),
-            label: const Text('+ Tambah Token'),
+            label: const Text('Tambah Token'),
           ),
         ),
       ),

@@ -43,8 +43,8 @@ Aplikasi hanya memiliki satu role: **Pengguna** (tidak ada Admin atau role lain)
 
 **Komponen Umum – Autentikasi, Dashboard, Riwayat**
 
-- **AUTH-01**: Pengguna dapat register (`nama`, `email/username`, `password`) lewat server; email/username harus unik.
-- **AUTH-02**: Pengguna dapat login memakai email/username dan password; server memverifikasi lalu mengembalikan token JWT (*tanda pengenal login*) yang disimpan aman di aplikasi. Jika token masih berlaku, aplikasi langsung masuk Dashboard saat dibuka. Jika login gagal, tampilkan pesan error.
+- **AUTH-01**: Pengguna dapat register (`nama`, `username`, `email`, `password`) lewat server; `username` dan `email` keduanya harus unik dan terhubung dalam satu akun yang sama.
+- **AUTH-02**: Pengguna dapat login memakai `email` ataupun `username` beserta `password` menuju satu akun yang sama; server memverifikasi lalu mengembalikan token JWT (*tanda pengenal login*) yang disimpan aman di aplikasi. Jika token masih berlaku, aplikasi langsung masuk Dashboard saat dibuka. Jika login gagal, tampilkan pesan error.
 - **AUTH-03**: Pengguna dapat logout: token dihapus dari HP, aplikasi kembali ke halaman Login, data di server tidak dihapus.
 - **AUTH-04**: Pengguna dapat melihat dan mengubah nama profil pengguna.
 - **DB-01**: Dashboard menampilkan kondisi listrik (saldo kWh, estimasi sisa hari, kategori, daya), konsumsi (aktual, rata-rata, perbandingan dengan periode sebelumnya), keuangan (total pembelian token, estimasi biaya, pengeluaran), dan penghematan (target, progress, status, estimasi potensi hemat). Data diambil dari API, perhitungan ringkasan dilakukan di aplikasi.
@@ -230,7 +230,8 @@ Catatan pengembangan:
 CREATE TABLE users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nama VARCHAR(100) NOT NULL,
-  email_username VARCHAR(100) NOT NULL UNIQUE,
+  username VARCHAR(50) NOT NULL UNIQUE,
+  email VARCHAR(100) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -334,8 +335,8 @@ Base path: `/api`. Semua endpoint selain `/api/auth/register` dan `/api/auth/log
 
 | Method | Path | Fungsi | Pemilik |
 | --- | --- | --- | --- |
-| `POST` | `/api/auth/register` | Daftar akun baru (`nama`, `email_username`, `password`) | Zikri |
-| `POST` | `/api/auth/login` | Login, mengembalikan token JWT dan data user | Zikri |
+| `POST` | `/api/auth/register` | Daftar akun baru (`nama`, `username`, `email`, `password`) | Zikri |
+| `POST` | `/api/auth/login` | Login memakai `email` atau `username`, mengembalikan token JWT dan data user | Zikri |
 | `GET`, `PUT` | `/api/auth/me` | Lihat dan ubah nama profil pengguna (`AUTH-04`) | Zikri |
 | `GET` | `/api/tariffs` | Daftar golongan, daya VA, dan tarif resmi PLN | Zikri |
 | `POST`, `GET`, `PUT`, `DELETE` | `/api/profile` | Buat, lihat, ubah, dan hapus/reset profil listrik pengguna | Zikri |

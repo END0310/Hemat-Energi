@@ -31,7 +31,6 @@ class AuthService {
   }
 
   /// Membandingkan dua string hash dengan perbandingan waktu konstan (constant-time)
-  /// untuk mencegah timing attacks
   static bool constantTimeEquals(String a, String b) {
     if (a.length != b.length) return false;
     int result = 0;
@@ -41,16 +40,24 @@ class AuthService {
     return result == 0;
   }
 
-  /// Registrasi user baru
+  /// Registrasi 1 akun baru dengan Username unik DAN Email unik yang saling terhubung
   Future<User> register({
     required String nama,
+    required String username,
     required String email,
     required String password,
   }) async {
+    final cleanUsername = username.trim().toLowerCase();
     final cleanEmail = email.trim().toLowerCase();
-    final existingUser = await _userRepository.getUserByEmail(cleanEmail);
-    if (existingUser != null) {
-      throw Exception('Email atau username sudah terdaftar.');
+
+    final existingByUsername = await _userRepository.getUserByUsername(cleanUsername);
+    if (existingByUsername != null) {
+      throw Exception('Username "$cleanUsername" sudah digunakan akun lain.');
+    }
+
+    final existingByEmail = await _userRepository.getUserByEmail(cleanEmail);
+    if (existingByEmail != null) {
+      throw Exception('Email "$cleanEmail" sudah terdaftar.');
     }
 
     final salt = generateSalt();
@@ -58,6 +65,7 @@ class AuthService {
 
     final newUser = User(
       nama: nama.trim(),
+      username: cleanUsername,
       email: cleanEmail,
       passwordHash: passwordHash,
       salt: salt,
@@ -67,13 +75,13 @@ class AuthService {
     return newUser.copyWith(id: userId);
   }
 
-  /// Login user dengan email dan password
+  /// Login user memakai Email ATAU Username menuju 1 akun yang sama
   Future<User?> login({
     required String email,
     required String password,
   }) async {
-    final cleanEmail = email.trim().toLowerCase();
-    final user = await _userRepository.getUserByEmail(cleanEmail);
+    final cleanIdentifier = email.trim().toLowerCase();
+    final user = await _userRepository.getUserByEmailOrUsername(cleanIdentifier);
     if (user == null) {
       return null;
     }

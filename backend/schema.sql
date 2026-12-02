@@ -9,11 +9,12 @@ CREATE DATABASE IF NOT EXISTS hemat_energi
 
 USE hemat_energi;
 
--- 1. Tabel users (Identitas Pengguna - Satu Role)
+-- 1. Tabel users (1 Akun memiliki Username unik & Email unik yang saling terhubung)
 CREATE TABLE IF NOT EXISTS users (
   id INT AUTO_INCREMENT PRIMARY KEY,
   nama VARCHAR(100) NOT NULL,
-  email_username VARCHAR(100) NOT NULL UNIQUE,
+  username VARCHAR(50) NOT NULL UNIQUE,
+  email VARCHAR(100) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP

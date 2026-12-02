@@ -34,36 +34,46 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget build(BuildContext context) {
     final List<Widget> pages = [
       DashboardScreen(onTabChange: _onTabTapped),
-      const ProfileScreen(),
+      const ProfileScreen(showBackButton: false),
       const DeviceListScreen(),
       const SavingScreen(),
       const HistoryScreen(),
     ];
 
-    return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: pages,
-      ),
-      bottomNavigationBar: Container(
-        height: 72,
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(
-            top: BorderSide(color: AppConstants.border, width: 1),
-          ),
+    return PopScope(
+      canPop: _currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _currentIndex != 0) {
+          setState(() {
+            _currentIndex = 0;
+          });
+        }
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _currentIndex,
+          children: pages,
         ),
-        child: SafeArea(
-          top: false,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildNavItem(0, Icons.home_outlined, Icons.home, 'Beranda'),
-              _buildNavItem(1, Icons.bolt_outlined, Icons.bolt, 'Listrik'),
-              _buildNavItem(2, Icons.devices_outlined, Icons.devices, 'Perangkat'),
-              _buildNavItem(3, Icons.eco_outlined, Icons.eco, 'Hemat'),
-              _buildNavItem(4, Icons.history_outlined, Icons.history, 'Riwayat'),
-            ],
+        bottomNavigationBar: Container(
+          height: 72,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(
+              top: BorderSide(color: AppConstants.border, width: 1),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildNavItem(0, Icons.home_outlined, Icons.home, 'Beranda'),
+                _buildNavItem(1, Icons.bolt_outlined, Icons.bolt, 'Listrik'),
+                _buildNavItem(2, Icons.devices_outlined, Icons.devices, 'Perangkat'),
+                _buildNavItem(3, Icons.eco_outlined, Icons.eco, 'Hemat'),
+                _buildNavItem(4, Icons.history_outlined, Icons.history, 'Riwayat'),
+              ],
+            ),
           ),
         ),
       ),

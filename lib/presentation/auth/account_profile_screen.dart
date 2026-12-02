@@ -40,7 +40,7 @@ class AccountProfileScreen extends StatelessWidget {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.arrow_back, color: AppConstants.textPrimary),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
                   const SizedBox(width: 8),
                   const Text(
@@ -109,7 +109,9 @@ class AccountProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          user?.email ?? '',
+                          user != null ? '@${user.username} • ${user.email}' : '',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: AppConstants.textSecondary,
                             fontSize: 12,

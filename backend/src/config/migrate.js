@@ -42,6 +42,26 @@ async function runMigrations() {
       );
     `);
 
+    // 2b. Migrasi otomatis jika tabel `users` versi sebelumnya masih memakai `email_username`
+    const [oldCols] = await connection.query("SHOW COLUMNS FROM users LIKE 'email_username'");
+    if (oldCols.length > 0) {
+      await connection.query('ALTER TABLE users CHANGE COLUMN email_username email VARCHAR(100) NOT NULL');
+      const [usernameCols] = await connection.query("SHOW COLUMNS FROM users LIKE 'username'");
+      if (usernameCols.length === 0) {
+        await connection.query('ALTER TABLE users ADD COLUMN username VARCHAR(50) NULL AFTER nama');
+        const [users] = await connection.query('SELECT id, email FROM users');
+        for (const u of users) {
+          const base = (u.email.includes('@') ? u.email.split('@')[0] : u.email)
+            .toLowerCase()
+            .replace(/[^a-z0-9._]/g, '');
+          const assigned = base.length >= 3 ? `${base}_${u.id}` : `user_${u.id}`;
+          await connection.execute('UPDATE users SET username = ? WHERE id = ?', [assigned, u.id]);
+        }
+        await connection.query('ALTER TABLE users MODIFY COLUMN username VARCHAR(50) NOT NULL UNIQUE');
+      }
+      console.log("[Migrate] Tabel 'users' otomatis diperbarui ke kolom username + email terhubung.");
+    }
+
     // 3. Jalankan file migrasi lanjutan di folder backend/migrations/ (jika suatu saat ada)
     const migrationsDir = path.join(__dirname, '..', '..', 'migrations');
     if (fs.existsSync(migrationsDir)) {

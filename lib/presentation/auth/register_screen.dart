@@ -13,6 +13,7 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _namaController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
@@ -33,6 +34,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void dispose() {
     _namaController.dispose();
+    _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
@@ -45,12 +47,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     debugPrint('[RegisterScreen] Tombol Daftar ditekan');
     final nama = _namaController.text;
+    final username = _usernameController.text;
     final email = _emailController.text;
     final password = _passwordController.text;
     final confirmPassword = _confirmPasswordController.text;
 
     final success = await auth.register(
       nama: nama,
+      username: username,
       email: email,
       password: password,
       confirmPassword: confirmPassword,
@@ -106,12 +110,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
             backgroundColor: AppConstants.errorRed,
             duration: const Duration(seconds: 4),
             behavior: SnackBarBehavior.floating,
-            action: auth.errorMessage!.contains('terdaftar')
+            action: (auth.errorMessage!.contains('terdaftar') ||
+                    auth.errorMessage!.contains('digunakan'))
                 ? SnackBarAction(
                     label: 'MASUK',
                     textColor: Colors.yellowAccent,
                     onPressed: () {
-                      Navigator.of(context).pop(_emailController.text.trim());
+                      final identifier = auth.errorMessage!.contains('Username')
+                          ? _usernameController.text.trim()
+                          : _emailController.text.trim();
+                      Navigator.of(context).pop(identifier);
                     },
                   )
                 : null,
@@ -146,7 +154,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     icon: const Icon(Icons.arrow_back, color: AppConstants.textPrimary),
                     onPressed: () {
                       auth.clearError();
-                      Navigator.of(context).pop();
+                      Navigator.of(context).maybePop();
                     },
                   ),
                   const SizedBox(width: 8),
@@ -246,9 +254,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Field Email atau Username
+              // Field Username (Unik)
               const Text(
-                'Email atau Username',
+                'Username',
+                style: TextStyle(
+                  color: AppConstants.textPrimary,
+                  fontSize: 12,
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _usernameController,
+                keyboardType: TextInputType.text,
+                style: const TextStyle(
+                  color: AppConstants.textPrimary,
+                  fontSize: 13,
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w600,
+                ),
+                decoration: const InputDecoration(
+                  hintText: 'budi_kos',
+                  helperText: 'Minimal 3 karakter tanpa spasi (bisa dipakai saat login)',
+                  prefixIcon: Icon(Icons.alternate_email, size: 18, color: AppConstants.textMuted),
+                ),
+                onChanged: (_) => auth.clearError(),
+              ),
+              const SizedBox(height: 16),
+
+              // Field Email (Unik & Terhubung ke Username di atas)
+              const Text(
+                'Email',
                 style: TextStyle(
                   color: AppConstants.textPrimary,
                   fontSize: 12,
@@ -259,7 +296,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 6),
               TextField(
                 controller: _emailController,
-                keyboardType: TextInputType.text,
+                keyboardType: TextInputType.emailAddress,
                 style: const TextStyle(
                   color: AppConstants.textPrimary,
                   fontSize: 13,
@@ -267,9 +304,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   fontWeight: FontWeight.w600,
                 ),
                 decoration: const InputDecoration(
-                  hintText: 'nama@email.com atau username',
-                  helperText: 'Contoh: budi@gmail.com atau budi_kos',
-                  prefixIcon: Icon(Icons.alternate_email, size: 18, color: AppConstants.textMuted),
+                  hintText: 'nama@email.com',
+                  helperText: 'Contoh: budi@gmail.com (terhubung ke akun ini)',
+                  prefixIcon: Icon(Icons.email_outlined, size: 18, color: AppConstants.textMuted),
                 ),
                 onChanged: (_) => auth.clearError(),
               ),

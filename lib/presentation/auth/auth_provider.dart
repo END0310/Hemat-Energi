@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../data/models/user.dart';
 import '../../domain/services/auth_service.dart';
 
-/// State management untuk autentikasi (Splash, Login, Register, Logout)
+/// State management untuk autentikasi (Splash, Login, Register, Logout, Ubah Nama)
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService;
 
@@ -40,21 +40,26 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Validasi format email atau username sesuai AUTH-01
-  bool _isValidEmailOrUsername(String input) {
-    final clean = input.trim();
+  /// Validasi format email resmi (wajib mengandung @ dan domain)
+  bool _isValidEmail(String email) {
+    final clean = email.trim();
     if (clean.isEmpty) return false;
-    if (clean.contains('@')) {
-      final emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
-      return emailRegex.hasMatch(clean);
-    }
-    final usernameRegex = RegExp(r'^[a-zA-Z0-9._]{3,}$');
+    final emailRegex = RegExp(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$');
+    return emailRegex.hasMatch(clean);
+  }
+
+  /// Validasi format username (3–30 karakter huruf/angka/titik/garis bawah, tanpa spasi & tanpa @)
+  bool _isValidUsername(String username) {
+    final clean = username.trim();
+    if (clean.isEmpty) return false;
+    final usernameRegex = RegExp(r'^[a-zA-Z0-9._]{3,30}$');
     return usernameRegex.hasMatch(clean);
   }
 
-  /// Register akun baru
+  /// Register 1 akun baru dengan Username unik dan Email unik yang saling terhubung
   Future<bool> register({
     required String nama,
+    required String username,
     required String email,
     required String password,
     required String confirmPassword,
@@ -67,16 +72,27 @@ class AuthProvider extends ChangeNotifier {
       return false;
     }
 
-    if (email.trim().isEmpty) {
-      _errorMessage = 'Email atau username wajib diisi.';
+    if (username.trim().isEmpty) {
+      _errorMessage = 'Username wajib diisi.';
       notifyListeners();
       return false;
     }
 
-    if (!_isValidEmailOrUsername(email)) {
-      _errorMessage = email.contains('@')
-          ? 'Format email tidak valid (contoh: nama@email.com).'
-          : 'Username minimal 3 karakter huruf/angka tanpa spasi.';
+    if (!_isValidUsername(username)) {
+      _errorMessage =
+          'Username minimal 3 karakter (huruf, angka, titik, atau garis bawah tanpa spasi).';
+      notifyListeners();
+      return false;
+    }
+
+    if (email.trim().isEmpty) {
+      _errorMessage = 'Email wajib diisi.';
+      notifyListeners();
+      return false;
+    }
+
+    if (!_isValidEmail(email)) {
+      _errorMessage = 'Format email tidak valid (contoh: nama@email.com).';
       notifyListeners();
       return false;
     }
@@ -99,6 +115,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final user = await _authService.register(
         nama: nama,
+        username: username,
         email: email,
         password: password,
       );
@@ -118,7 +135,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Login akun
+  /// Login akun (bisa menggunakan Email ataupun Username menuju 1 akun yang sama)
   Future<bool> login({
     required String email,
     required String password,
@@ -141,7 +158,6 @@ class AuthProvider extends ChangeNotifier {
       );
 
       if (user == null) {
-        // Pesan generik sesuai aturan PRD
         _errorMessage = 'Email/username atau password salah';
         _isLoading = false;
         notifyListeners();

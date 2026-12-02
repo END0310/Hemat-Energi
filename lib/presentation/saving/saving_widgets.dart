@@ -63,7 +63,7 @@ class SavingAppBar extends StatelessWidget implements PreferredSizeWidget {
               if (showBack)
                 IconButton(
                   icon: const Icon(Icons.arrow_back_rounded, color: AppConstants.textPrimary),
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => Navigator.of(context).maybePop(),
                 ),
               Expanded(
                 child: Column(
