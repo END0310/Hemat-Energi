@@ -25,7 +25,7 @@ class _TokenFormScreenState extends State<TokenFormScreen> {
     super.initState();
     if (widget.existingToken != null) {
       _selectedDateTime = widget.existingToken!.tanggalWaktu;
-      _nominalController.text = widget.existingToken!.nominal.toInt().toString();
+      _nominalController.text = AppFormatters.formatThousands(widget.existingToken!.nominal);
       _kwhController.text = AppFormatters.formatKwh(widget.existingToken!.kwhToken).replaceAll('.', ',');
     } else {
       _selectedDateTime = DateTime.now();
@@ -226,7 +226,7 @@ class _TokenFormScreenState extends State<TokenFormScreen> {
             ),
             const SizedBox(height: 18),
 
-            // Field Nominal token
+            // Field Nominal token (otomatis titik ribuan saat diketik)
             const Text(
               'Nominal token',
               style: TextStyle(
@@ -240,6 +240,9 @@ class _TokenFormScreenState extends State<TokenFormScreen> {
             TextField(
               controller: _nominalController,
               keyboardType: TextInputType.number,
+              inputFormatters: [
+                ThousandsSeparatorInputFormatter(),
+              ],
               style: const TextStyle(
                 color: AppConstants.textPrimary,
                 fontSize: 13,
@@ -248,11 +251,11 @@ class _TokenFormScreenState extends State<TokenFormScreen> {
               ),
               decoration: const InputDecoration(
                 hintText: '50.000',
-                suffixText: 'Rp',
-                suffixStyle: TextStyle(
-                  color: AppConstants.textMuted,
+                prefixText: 'Rp ',
+                prefixStyle: TextStyle(
+                  color: AppConstants.textSecondary,
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),

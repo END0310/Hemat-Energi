@@ -1,11 +1,15 @@
 import 'dart:io';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
+import 'core/api_client.dart';
 import 'core/app_theme.dart';
 import 'core/constants.dart';
+import 'firebase_options.dart';
 import 'presentation/auth/account_profile_screen.dart';
 import 'presentation/auth/auth_provider.dart';
 import 'presentation/auth/login_screen.dart';
@@ -24,15 +28,25 @@ import 'screens/calculator_screen.dart';
 import 'screens/device_list_screen.dart';
 import 'screens/monitoring_screen.dart';
 import 'screens/notifications_screen.dart';
+import 'services/fcm_notification_service.dart';
 import 'services/notification_service.dart';
 
 import 'package:intl/date_symbol_data_local.dart';
 
-void main() async {
+/// Kunci navigator global untuk berpindah layar saat notifikasi FCM ditekan (Bab 3.7).
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+final FcmNotificationService fcmNotificationService =
+    FcmNotificationService(navigatorKey);
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Inisialisasi locale bahasa Indonesia untuk format tanggal DateFormat ('id_ID')
   await initializeDateFormatting('id_ID', null);
+
+  // Muat konfigurasi base URL server & token JWT tersimpan
+  await ApiClient.instance.init();
 
   // Multiplatform SQLite configuration:
   // 1. Web: Menggunakan sqflite_common_ffi_web (IndexedDB/Wasm)
@@ -45,9 +59,18 @@ void main() async {
     databaseFactory = databaseFactoryFfi;
   }
 
+  // Inisialisasi Firebase & FCM pada Android sesuai Modul Praktikum 3 (Bab 3.7 & Bab 3.13)
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    await fcmNotificationService.init();
+  }
+
   runApp(const HematEnergiApp());
 
-  // Inisialisasi izin notifikasi dilakukan setelah layar pertama tampil agar tidak menahan splash screen
+  // Inisialisasi izin notifikasi lokal Modul 2 secara non-blocking
   NotificationService.instance.initialize().catchError((_) {});
 }
 
@@ -64,6 +87,7 @@ class HematEnergiApp extends StatelessWidget {
       child: MaterialApp(
         title: AppConstants.appName,
         debugShowCheckedModeBanner: false,
+        navigatorKey: navigatorKey,
         theme: AppTheme.lightTheme,
         initialRoute: '/',
         routes: {

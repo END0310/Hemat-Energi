@@ -1,3 +1,4 @@
+import 'package:sqflite/sqflite.dart';
 import '../../core/database_helper.dart';
 import '../models/user.dart';
 
@@ -97,6 +98,28 @@ class UserRepository {
     } catch (e) {
       throw Exception('Gagal memuat profil pengguna: $e');
     }
+  }
+
+  /// Simpan / sinkronkan data user dari server MySQL ke dalam cache SQLite lokal
+  /// tanpa bentrok constraint UNIQUE pada id, email, ataupun username.
+  Future<void> cacheServerUser(User user) async {
+    final db = await _dbHelper.database;
+    await db.transaction((txn) async {
+      await txn.delete(
+        'users',
+        where: 'id = ? OR email = ? OR username = ?',
+        whereArgs: [
+          user.id ?? -1,
+          user.email.toLowerCase().trim(),
+          user.username.toLowerCase().trim(),
+        ],
+      );
+      await txn.insert(
+        'users',
+        user.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
   }
 
   /// Ubah nama profil pengguna berdasarkan ID (AUTH-04)

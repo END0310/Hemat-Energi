@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "359141273496",
+    "project_id": "hemat-energi-e7009",
+    "storage_bucket": "hemat-energi-e7009.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:359141273496:android:f18cda74c2f40013bcc5ed",
+        "android_client_info": {
+          "package_name": "com.example.hemat_energi"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCoFrnYgL98ZJZUClqxwN-aPA7GpG6CFfw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

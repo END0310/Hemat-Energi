@@ -31,7 +31,9 @@ class AppConstants {
   static const double criticalThresholdDays = 1.0;
   static const double warningThresholdDays = 2.0;
 
-  // Session keys
+  // Session & config keys
   static const String keyLoggedInUserId = 'logged_in_user_id';
   static const String keyLastLowBalanceNotifDate = 'last_low_balance_notif_date';
+  static const String keyCustomServerOrigin = 'custom_server_origin';
+  static const String keyFallbackJwtToken = 'fallback_jwt_token';
 }

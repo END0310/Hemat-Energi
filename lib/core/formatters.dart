@@ -1,7 +1,59 @@
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+
+/// InputFormatter untuk otomatis memberi tanda titik setiap ribuan saat mengetik
+/// angka keuangan (contoh: mengetik 50000 otomatis tampil 50.000).
+class ThousandsSeparatorInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digitsOnly = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digitsOnly.isEmpty) {
+      return const TextEditingValue(
+        text: '',
+        selection: TextSelection.collapsed(offset: 0),
+      );
+    }
+
+    // Hilangkan angka nol berlebih di depan (kecuali hanya satu angka "0")
+    final normalizedDigits = digitsOnly.replaceFirst(RegExp(r'^0+(?=\d)'), '');
+
+    // Hitung berapa digit angka di sebelah kiri posisi kursor sebelum diformat
+    final rawCursor = newValue.selection.end.clamp(0, newValue.text.length);
+    final digitsBeforeCursor =
+        newValue.text.substring(0, rawCursor).replaceAll(RegExp(r'[^0-9]'), '').length;
+
+    final formatted = AppFormatters.formatThousands(int.parse(normalizedDigits));
+
+    // Tempatkan kembali kursor tepat setelah urutan digit yang sama
+    int targetCursor = formatted.length;
+    if (digitsBeforeCursor <= 0) {
+      targetCursor = 0;
+    } else {
+      int seenDigits = 0;
+      for (int i = 0; i < formatted.length; i++) {
+        if (formatted.codeUnitAt(i) >= 48 && formatted.codeUnitAt(i) <= 57) {
+          seenDigits++;
+          if (seenDigits >= digitsBeforeCursor) {
+            targetCursor = i + 1;
+            break;
+          }
+        }
+      }
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: targetCursor.clamp(0, formatted.length)),
+    );
+  }
+}
 
 /// Formatter utilities for Indonesian locale (id_ID)
 class AppFormatters {
+  static final NumberFormat _thousandsFormat = NumberFormat('#,###', 'id_ID');
   static final NumberFormat _currencyFormat = NumberFormat.currency(
     locale: 'id_ID',
     symbol: 'Rp',
@@ -15,6 +67,11 @@ class AppFormatters {
   );
 
   static final NumberFormat _decimalFormat = NumberFormat('#,##0.0', 'id_ID');
+
+  /// Format angka bulat dengan titik ribuan tanpa simbol Rp, e.g. 50.000
+  static String formatThousands(num amount) {
+    return _thousandsFormat.format(amount.round()).replaceAll(',', '.');
+  }
 
   /// Format rupiah tanpa desimal, e.g. Rp50.000
   static String formatRupiah(num amount) {

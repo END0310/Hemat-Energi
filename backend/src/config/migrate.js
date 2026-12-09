@@ -62,6 +62,13 @@ async function runMigrations() {
       console.log("[Migrate] Tabel 'users' otomatis diperbarui ke kolom username + email terhubung.");
     }
 
+    // 2c. Pastikan kolom `fcm_token` tersedia pada tabel `users` untuk Push Notification FCM
+    const [fcmCols] = await connection.query("SHOW COLUMNS FROM users LIKE 'fcm_token'");
+    if (fcmCols.length === 0) {
+      await connection.query('ALTER TABLE users ADD COLUMN fcm_token VARCHAR(255) NULL AFTER password_hash');
+      console.log("[Migrate] Kolom 'fcm_token' berhasil ditambahkan ke tabel 'users'.");
+    }
+
     // 3. Jalankan file migrasi lanjutan di folder backend/migrations/ (jika suatu saat ada)
     const migrationsDir = path.join(__dirname, '..', '..', 'migrations');
     if (fs.existsSync(migrationsDir)) {

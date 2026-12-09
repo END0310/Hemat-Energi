@@ -219,4 +219,24 @@ router.put('/me', authenticateToken, async (req, res, next) => {
   }
 });
 
+/**
+ * FCM: PUT /api/auth/fcm-token
+ * Menyimpan atau memperbarui FCM device token HP pengguna yang sedang login ke MySQL.
+ */
+router.put('/fcm-token', authenticateToken, async (req, res, next) => {
+  try {
+    const fcmToken = req.body.fcm_token ? String(req.body.fcm_token).trim() : null;
+    await pool.execute('UPDATE users SET fcm_token = ? WHERE id = ?', [
+      fcmToken,
+      req.user.id,
+    ]);
+    return res.json({
+      success: true,
+      data: { updated: true },
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 module.exports = router;

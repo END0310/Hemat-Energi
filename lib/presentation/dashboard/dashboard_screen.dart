@@ -1,9 +1,11 @@
 import 'dart:math';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
 import '../../domain/services/balance_estimator.dart';
+import '../../main.dart';
 import '../auth/account_profile_screen.dart';
 import '../auth/auth_provider.dart';
 import '../electricity/electricity_provider.dart';
@@ -27,9 +29,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final auth = context.read<AuthProvider>();
-      if (auth.currentUser != null) {
-        context.read<ElectricityProvider>().loadAllData(auth.currentUser!.id!);
+      if (auth.currentUser?.id != null) {
+        final userId = auth.currentUser!.id!;
+        context.read<ElectricityProvider>().loadAllData(userId);
+        fcmNotificationService.subscribeUserTopic(userId);
       }
+      fcmNotificationService.markAppReadyAndFlushPendingNavigation();
     });
   }
 
@@ -99,39 +104,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                     Row(
                       children: [
-                        // Tombol Notifikasi (dengan red dot)
-                        InkWell(
-                          onTap: () => _showNotificationSheet(context),
-                          borderRadius: BorderRadius.circular(20),
-                          child: Stack(
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: const BoxDecoration(shape: BoxShape.circle),
-                                child: const Center(
-                                  child: Icon(
-                                    Icons.notifications_none,
-                                    size: 22,
-                                    color: AppConstants.textPrimary,
+                        // Tombol Notifikasi (indikator menyesuaikan status izin FCM)
+                        ValueListenableBuilder<AuthorizationStatus?>(
+                          valueListenable: fcmNotificationService.authorizationStatus,
+                          builder: (context, authStatus, _) {
+                            final isDenied = fcmNotificationService.isPermissionDenied(authStatus);
+                            return InkWell(
+                              onTap: () => Navigator.of(context).pushNamed('/notifications'),
+                              borderRadius: BorderRadius.circular(20),
+                              child: Stack(
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 40,
+                                    decoration: const BoxDecoration(shape: BoxShape.circle),
+                                    child: Center(
+                                      child: Icon(
+                                        isDenied
+                                            ? Icons.notifications_off_outlined
+                                            : Icons.notifications_none,
+                                        size: 22,
+                                        color: isDenied
+                                            ? const Color(0xFFB58500)
+                                            : AppConstants.textPrimary,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                              Positioned(
-                                right: 10,
-                                top: 8,
-                                child: Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: AppConstants.errorRed,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white, width: 1.5),
+                                  Positioned(
+                                    right: 10,
+                                    top: 8,
+                                    child: Container(
+                                      width: 8,
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        color: isDenied
+                                            ? const Color(0xFFB58500)
+                                            : AppConstants.errorRed,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white, width: 1.5),
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
                         const SizedBox(width: 8),
 
@@ -868,75 +885,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ],
           );
         }).toList(),
-      ),
-    );
-  }
-
-  void _showNotificationSheet(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: const [
-                  Text(
-                    'Notifikasi Lokal',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Inter',
-                      color: AppConstants.textPrimary,
-                    ),
-                  ),
-                  Icon(Icons.notifications_active, color: AppConstants.primaryGreen, size: 20),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                'Aplikasi Hemat Energi siap mengingatkan Anda saat saldo listrik diperkirakan tersisa 2 hari atau kurang.',
-                style: TextStyle(fontSize: 12, color: AppConstants.textSecondary, height: 1.4),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppConstants.background,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  children: const [
-                    Icon(Icons.shield_outlined, color: AppConstants.primaryGreen, size: 20),
-                    SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        'Semua notifikasi diproses 100% lokal di perangkat tanpa menggunakan server atau Firebase.',
-                        style: TextStyle(fontSize: 11, color: AppConstants.textPrimary),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Mengerti'),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

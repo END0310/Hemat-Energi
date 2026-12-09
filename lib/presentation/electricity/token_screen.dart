@@ -56,6 +56,11 @@ class _TokenScreenState extends State<TokenScreen> {
     final filteredNominal = filteredTokens.fold<double>(0.0, (sum, t) => sum + t.nominal);
     final filteredKwh = filteredTokens.fold<double>(0.0, (sum, t) => sum + t.kwhToken);
 
+    // Argumen payload dari penekanan Push Notification FCM (Bab IV: type = 'low_balance', sisaHari = '<nilai>')
+    final routeArg = ModalRoute.of(context)?.settings.arguments;
+    final String? notifSisaHari =
+        (routeArg is String && routeArg.trim().isNotEmpty) ? routeArg.trim() : null;
+
     return Scaffold(
       backgroundColor: AppConstants.background,
       appBar: PreferredSize(
@@ -97,6 +102,52 @@ class _TokenScreenState extends State<TokenScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Banner khusus ketika layar dibuka melalui penekanan Push Notification FCM (Bab IV)
+            if (notifSisaHari != null) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppConstants.warningBg,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppConstants.warningBorder),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.warning_amber_rounded, color: Color(0xFFB58500), size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Token listrik hampir habis',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                              color: Color(0xFF6B4E00),
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            'Token Anda diperkirakan cukup untuk ±$notifSisaHari hari lagi. '
+                            'Yuk, isi ulang sebelum listrik padam.',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              height: 1.4,
+                              color: Color(0xFF6B4E00),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+
             // Card Saldo Saat Ini
             Container(
               width: double.infinity,

@@ -1,9 +1,10 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
-import '../core/app_colors.dart';
+
+import '../core/constants.dart';
 import '../data/database_helper.dart';
+import '../main.dart';
 import '../models/notification_model.dart';
-import '../services/energy_calculator_service.dart';
-import '../services/notification_service.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -33,253 +34,301 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
-  Future<void> _markRead(AppNotificationItem item) async {
-    if (item.id != null) {
+  Future<void> _onTapNotification(AppNotificationItem item) async {
+    if (!item.isRead && item.id != null) {
       await DatabaseHelper.instance.markNotificationAsRead(item.id!);
-      _loadNotifications();
+      await _loadNotifications();
+    }
+    if (!mounted) return;
+
+    if (item.type == 'low_balance') {
+      Navigator.of(context).pushNamed('/token');
+    } else if (item.type == 'consumption_increase' ||
+        item.type == 'consumption_spike') {
+      Navigator.of(context).pushNamed('/monitoring');
     }
   }
 
-  Future<void> _triggerTestNotification() async {
-    // Jalankan simulasi kenaikan konsumsi 50% di atas rata-rata baseline (misal rata-rata 4.0 kWh, hari ini 6.0 kWh)
-    const baseline = 4.0;
-    const todayKwh = 6.0;
+  Future<void> _clearAll() async {
+    await DatabaseHelper.instance.clearAllNotifications();
+    await _loadNotifications();
+  }
 
-    final percent = EnergyCalculatorService.calculatePercentageIncrease(
-      todayConsumption: todayKwh,
-      baselineAverage: baseline,
-    );
+  String _formatShortTime(DateTime dt) {
+    final day = dt.day.toString().padLeft(2, '0');
+    final month = dt.month.toString().padLeft(2, '0');
+    final hour = dt.hour.toString().padLeft(2, '0');
+    final minute = dt.minute.toString().padLeft(2, '0');
+    return '$day/$month • $hour:$minute';
+  }
 
-    final title = 'Konsumsi Meningkat (Uji Coba)';
-    final message =
-        'Konsumsi hari ini ${percent.toStringAsFixed(0)}% lebih tinggi dari rata-rata harianmu (Baseline: ${baseline.toStringAsFixed(1)} kWh/hari).';
-
-    await NotificationService.instance.showLocalNotification(
-      id: DateTime.now().millisecondsSinceEpoch % 100000,
-      title: title,
-      body: message,
-      payload: 'test_trigger=true',
-    );
-
-    // Simpan ke log database
-    final item = AppNotificationItem(
-      title: title,
-      message: message,
-      type: 'consumption_increase',
-      dateTime: DateTime.now(),
-      payload: 'simulation=true',
-    );
-    await DatabaseHelper.instance.insertNotification(item);
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Notifikasi lokal kenaikan konsumsi berhasil dipicu!'),
-          backgroundColor: AppColors.primaryGreen,
-        ),
-      );
-      _loadNotifications();
+  IconData _iconForType(String type) {
+    if (type == 'low_balance') return Icons.bolt;
+    if (type == 'consumption_increase' || type == 'consumption_spike') {
+      return Icons.trending_up;
     }
+    return Icons.notifications_none;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.surface,
-      appBar: AppBar(
-        title: const Text(
-          'Notifikasi & Peringatan',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: AppColors.primaryGreen,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Segarkan',
-            onPressed: _loadNotifications,
+      backgroundColor: AppConstants.background,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(64),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(
+              bottom: BorderSide(color: AppConstants.borderLight, width: 1),
+            ),
           ),
-        ],
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
                 children: [
-                  _buildRuleCard(),
-                  const SizedBox(height: 16),
-                  _buildTestNotificationButton(),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'DAFTAR NOTIFIKASI LOKAL',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.1,
-                      color: AppColors.textSecondary,
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back, color: AppConstants.textPrimary),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(width: 4),
+                  const Expanded(
+                    child: Text(
+                      'Notifikasi',
+                      style: TextStyle(
+                        color: AppConstants.textPrimary,
+                        fontSize: 18,
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  if (_notifications.isNotEmpty)
+                    TextButton(
+                      onPressed: _clearAll,
+                      child: const Text(
+                        'Bersihkan',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppConstants.textSecondary,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: _isLoading
+          ? const Center(
+              child: CircularProgressIndicator(color: AppConstants.primaryGreen),
+            )
+          : RefreshIndicator(
+              color: AppConstants.primaryGreen,
+              onRefresh: _loadNotifications,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(16),
+                children: [
+                  // Hanya muncul apabila izin notifikasi di HP sedang mati
+                  ValueListenableBuilder<AuthorizationStatus?>(
+                    valueListenable: fcmNotificationService.authorizationStatus,
+                    builder: (context, authStatus, _) {
+                      final isDenied =
+                          fcmNotificationService.isPermissionDenied(authStatus);
+                      if (!isDenied) return const SizedBox.shrink();
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppConstants.warningBg,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppConstants.warningBorder),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: const [
+                                  Icon(
+                                    Icons.notifications_off_outlined,
+                                    color: Color(0xFFB58500),
+                                    size: 18,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'Notifikasi mati',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF6B4E00),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Aktifkan untuk menerima pengingat listrik di HP Anda.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.4,
+                                  color: Color(0xFF6B4E00),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  onPressed: () async {
+                                    await fcmNotificationService
+                                        .enableOrOpenNotificationSettings();
+                                  },
+                                  child: const Text('Aktifkan Notifikasi'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+
                   if (_notifications.isEmpty)
                     _buildEmptyState()
                   else
-                    _buildNotificationList(),
+                    ..._notifications.map(_buildNotificationCard),
                 ],
               ),
             ),
     );
   }
 
-  Widget _buildRuleCard() {
+  Widget _buildNotificationCard(AppNotificationItem notif) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: notif.isRead ? Colors.white : const Color(0xFFF1F8F4),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(
+          color: notif.isRead ? AppConstants.border : const Color(0xFFBFE0CE),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => _onTapNotification(notif),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.notifications_active, color: AppColors.primaryGreen, size: 22),
-              SizedBox(width: 8),
-              Text(
-                'Aturan Notifikasi Modul 2 (PRD)',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: notif.isRead
+                      ? const Color(0xFFF1F5F2)
+                      : AppConstants.primaryLightGreen,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  _iconForType(notif.type),
+                  size: 19,
+                  color: notif.isRead
+                      ? AppConstants.textSecondary
+                      : AppConstants.primaryGreen,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            notif.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight:
+                                  notif.isRead ? FontWeight.w600 : FontWeight.w700,
+                              color: AppConstants.textPrimary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _formatShortTime(notif.dateTime),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppConstants.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      notif.message,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        height: 1.4,
+                        color: AppConstants.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          const Text(
-            '• Pemicu: Konsumsi harian aktual melonjak melewati rata-rata baseline × (1 + 30%).\n'
-            '• Sumber: Catatan meter fisik & token riil (FR-07).\n'
-            '• Pemrosesan: 100% lokal di perangkat Android tanpa server/internet.\n'
-            '• Anti-spam: Mencegah notifikasi berulang untuk tanggal pencatatan yang sama.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1.45),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTestNotificationButton() {
-    return SizedBox(
-      width: double.infinity,
-      child: OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.primaryGreen,
-          side: const BorderSide(color: AppColors.primaryGreen),
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-        onPressed: _triggerTestNotification,
-        icon: const Icon(Icons.send_to_mobile),
-        label: const Text(
-          'Uji Notifikasi Kenaikan Konsumsi (+50%)',
-          style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-    );
-  }
-
-  Widget _buildNotificationList() {
-    return ListView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: _notifications.length,
-      itemBuilder: (context, index) {
-        final notif = _notifications[index];
-        final dt = notif.dateTime;
-        final timeStr =
-            '${dt.day}/${dt.month}/${dt.year} • ${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
-
-        return Card(
-          margin: const EdgeInsets.only(bottom: 10),
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(
-              color: notif.isRead ? AppColors.cardBorder : AppColors.primaryGreen,
-              width: notif.isRead ? 1 : 1.5,
-            ),
-          ),
-          color: notif.isRead ? Colors.white : AppColors.lightGreen.withValues(alpha: 0.3),
-          child: ListTile(
-            contentPadding: const EdgeInsets.all(14),
-            leading: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: notif.isRead ? Colors.grey.shade100 : AppColors.lightGreen,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.trending_up,
-                color: notif.isRead ? AppColors.textSecondary : AppColors.primaryGreen,
-              ),
-            ),
-            title: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  notif.title,
-                  style: TextStyle(
-                    fontWeight: notif.isRead ? FontWeight.normal : FontWeight.bold,
-                    fontSize: 14,
-                    color: AppColors.textDark,
-                  ),
-                ),
-                Text(
-                  timeStr,
-                  style: const TextStyle(fontSize: 11, color: AppColors.textSecondary),
-                ),
-              ],
-            ),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                notif.message,
-                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.3),
-              ),
-            ),
-            onTap: notif.isRead ? null : () => _markRead(notif),
-          ),
-        );
-      },
     );
   }
 
   Widget _buildEmptyState() {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.cardBorder),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppConstants.border),
       ),
-      child: const Column(
-        children: [
-          Icon(Icons.notifications_none, size: 48, color: AppColors.textSecondary),
-          SizedBox(height: 12),
-          Text(
-            'Belum Ada Notifikasi',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textDark),
+      child: Column(
+        children: const [
+          Icon(
+            Icons.notifications_none,
+            size: 44,
+            color: AppConstants.textMuted,
           ),
-          SizedBox(height: 6),
+          SizedBox(height: 10),
           Text(
-            'Notifikasi peringatan akan otomatis muncul di sini ketika konsumsi harian meningkat di atas ambang batas.',
+            'Belum ada notifikasi',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppConstants.textPrimary,
+            ),
+          ),
+          SizedBox(height: 4),
+          Text(
+            'Pengingat seputar listrik Anda akan muncul di sini.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: TextStyle(
+              fontSize: 12,
+              color: AppConstants.textSecondary,
+            ),
           ),
         ],
       ),

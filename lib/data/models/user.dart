@@ -32,12 +32,12 @@ class User {
     final fallbackUsername = rawEmail.contains('@') ? rawEmail.split('@').first : rawEmail;
 
     return User(
-      id: map['id'] as int?,
-      nama: map['nama'] as String,
+      id: (map['id'] as num?)?.toInt(),
+      nama: (map['nama'] as String? ?? '').trim(),
       username: (rawUsername != null && rawUsername.isNotEmpty) ? rawUsername : fallbackUsername,
       email: rawEmail,
-      passwordHash: map['password_hash'] as String,
-      salt: map['salt'] as String,
+      passwordHash: (map['password_hash'] as String?) ?? 'server_jwt',
+      salt: (map['salt'] as String?) ?? 'server_jwt',
     );
   }
 

@@ -333,6 +333,20 @@ class DatabaseHelper {
     );
   }
 
+  Future<int> markAllNotificationsAsRead() async {
+    final db = await database;
+    return await db.update(
+      'app_notifications',
+      {'is_read': 1},
+      where: 'is_read = 0',
+    );
+  }
+
+  Future<int> clearAllNotifications() async {
+    final db = await database;
+    return await db.delete('app_notifications');
+  }
+
   Future<bool> hasNotificationForDateAndType({
     required String datePrefix,
     required String type,

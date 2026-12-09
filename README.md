@@ -19,10 +19,10 @@ Dokumen spesifikasi lengkap dan terbaru dapat dibaca di **[Product Requirements 
 ## 🏗️ Arsitektur & Teknologi
 
 Sesuai aturan proyek terbaru pada PRD v3.1:
-- **Mobile App:** Flutter, `provider` (state management), `http`, `flutter_secure_storage` (penyimpanan token JWT), `image_picker` (kamera/galeri bukti meter), `flutter_local_notifications`, `fl_chart`.
+- **Mobile App:** Flutter, `provider` (state management), `http`, `flutter_secure_storage` (penyimpanan token JWT), `image_picker` (kamera/galeri bukti meter), `firebase_messaging` + `flutter_local_notifications` (penerima & penampil push notification **FCM**), `fl_chart`.
 - **Cache Lokal (Offline Read-Only):** SQLite (`sqflite`) terpusat pada `lib/core/database_helper.dart`.
-- **Backend Server:** Node.js + Express + MySQL (`mysql2`, `bcrypt`, `jsonwebtoken`, `multer`, `cors`, `dotenv`) di dalam folder `backend/`.
-- **Tanpa** Firebase untuk penyimpanan data (FCM dibolehkan khusus notifikasi, namun proyek memakai `flutter_local_notifications` agar lebih simpel tanpa konfigurasi konsol Firebase), **tanpa** Supabase, **satu role** (`Pengguna`), dan **CRUD penuh** di semua modul.
+- **Backend Server:** Node.js + Express + MySQL (`mysql2`, `bcrypt`, `jsonwebtoken`, `multer`, `firebase-admin` untuk pengirim FCM, `cors`, `dotenv`) di dalam folder `backend/`.
+- **Tanpa** Firebase untuk penyimpanan data (Firebase murni hanya dipakai untuk pengiriman notifikasi **FCM**), **tanpa** Supabase, **satu role** (`Pengguna`), dan **CRUD penuh** di semua modul.
 
 ---
 

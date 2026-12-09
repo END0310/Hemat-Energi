@@ -4,8 +4,74 @@ const express = require('express');
 const { pool } = require('../config/db');
 const authenticateToken = require('../middleware/auth');
 const { uploadMeterPhoto, uploadsDir } = require('../middleware/upload');
+const { sendPushToUser } = require('../services/fcmService');
 
 const router = express.Router();
+
+/**
+ * NTF-01 (via FCM): Mengevaluasi apakah sisa hari saldo token <= 2 hari
+ * berdasarkan minimal 2 catatan meter di MySQL, lalu mengirim Push Notification FCM.
+ */
+async function evaluateLowBalanceFcm(userId) {
+  try {
+    const [readings] = await pool.execute(
+      'SELECT tanggal, saldo_kwh FROM meter_readings WHERE user_id = ? ORDER BY tanggal ASC',
+      [userId]
+    );
+    if (readings.length < 2) return;
+
+    const [tokens] = await pool.execute(
+      'SELECT tanggal, kwh_token FROM token_purchases WHERE user_id = ? ORDER BY tanggal ASC',
+      [userId]
+    );
+
+    let totalConsumption = 0;
+    let totalDays = 0;
+
+    for (let i = 0; i < readings.length - 1; i++) {
+      const prevTime = new Date(readings[i].tanggal).getTime();
+      const currTime = new Date(readings[i + 1].tanggal).getTime();
+      const prevSaldo = Number(readings[i].saldo_kwh);
+      const currSaldo = Number(readings[i + 1].saldo_kwh);
+
+      const addedKwh = tokens
+        .filter((t) => {
+          const tt = new Date(t.tanggal).getTime();
+          return tt > prevTime && tt <= currTime;
+        })
+        .reduce((sum, t) => sum + Number(t.kwh_token), 0);
+
+      const used = prevSaldo + addedKwh - currSaldo;
+      if (used >= 0) {
+        const diffDays = Math.max(0.04, (currTime - prevTime) / (1000 * 60 * 60 * 24));
+        totalConsumption += used;
+        totalDays += diffDays;
+      }
+    }
+
+    if (totalDays <= 0 || totalConsumption <= 0) return;
+
+    const avgDaily = totalConsumption / totalDays;
+    const latestSaldo = Number(readings[readings.length - 1].saldo_kwh);
+    const remainingDays = latestSaldo / avgDaily;
+
+    if (remainingDays <= 2.0) {
+      await sendPushToUser({
+        userId,
+        title: 'Saldo Token Listrik Rendah',
+        body: `Sisa saldo ${latestSaldo.toFixed(1)} kWh diperkirakan hanya cukup ±${remainingDays.toFixed(1)} hari lagi.`,
+        data: {
+          type: 'low_balance',
+          sisaHari: remainingDays.toFixed(1),
+          remaining_days: remainingDays.toFixed(2),
+          channel_id: 'hemat_energi_module_1',
+        },
+      });
+    }
+  } catch (err) {
+    console.warn(`[NTF-01 FCM] Gagal evaluasi saldo rendah: ${err.message}`);
+  }
+}
 
 function toMysqlDateTime(dateInput) {
   const parsed = dateInput ? new Date(dateInput) : new Date();
@@ -96,6 +162,9 @@ router.post(
         [result.insertId]
       );
 
+      // Evaluasi pengiriman Push Notification FCM (NTF-01) secara non-blocking
+      evaluateLowBalanceFcm(req.user.id);
+
       return res.status(201).json({
         success: true,
         data: formatMeterRow(rows[0]),
@@ -159,6 +228,9 @@ router.put(
         'SELECT id, user_id, tanggal, saldo_kwh, foto_path FROM meter_readings WHERE id = ? LIMIT 1',
         [meterId]
       );
+
+      // Evaluasi pengiriman Push Notification FCM (NTF-01) secara non-blocking
+      evaluateLowBalanceFcm(req.user.id);
 
       return res.json({
         success: true,
