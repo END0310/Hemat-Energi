@@ -4,6 +4,7 @@ import '../../core/constants.dart';
 import '../../core/formatters.dart';
 import '../../data/models/token_purchase.dart';
 import '../auth/auth_provider.dart';
+import '../shared/offline_status_banner.dart';
 import '../shared/scroll_date_range_picker.dart';
 import 'electricity_provider.dart';
 import 'token_form_screen.dart';
@@ -536,6 +537,7 @@ class _TokenScreenState extends State<TokenScreen> {
                           PopupMenuButton<String>(
                             icon: const Icon(Icons.more_vert, size: 18, color: AppConstants.textMuted),
                             onSelected: (action) {
+                              if (!OfflineStatusBanner.ensureOnlineForWrite(context)) return;
                               if (action == 'edit') {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
@@ -575,6 +577,7 @@ class _TokenScreenState extends State<TokenScreen> {
           height: 44,
           child: ElevatedButton.icon(
             onPressed: () {
+              if (!OfflineStatusBanner.ensureOnlineForWrite(context)) return;
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const TokenFormScreen()),
               );
@@ -607,7 +610,15 @@ class _TokenScreenState extends State<TokenScreen> {
               Navigator.of(dialogCtx).pop();
               final auth = context.read<AuthProvider>();
               final electricity = context.read<ElectricityProvider>();
-              await electricity.deleteTokenPurchase(token.id!, auth.currentUser!.id!);
+              final ok = await electricity.deleteTokenPurchase(token.id!, auth.currentUser!.id!);
+              if (!ok && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(electricity.errorMessage ?? 'Gagal menghapus transaksi token.'),
+                    backgroundColor: AppConstants.errorRed,
+                  ),
+                );
+              }
             },
             child: const Text('Hapus'),
           ),

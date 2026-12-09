@@ -1,10 +1,11 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
 import '../../data/models/meter_reading.dart';
 import '../auth/auth_provider.dart';
+import '../shared/meter_photo_image.dart';
+import '../shared/offline_status_banner.dart';
 import 'electricity_provider.dart';
 import 'meter_form_screen.dart';
 
@@ -257,15 +258,11 @@ class MeterScreen extends StatelessWidget {
                     ),
                     child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                      leading: reading.fotoPath != null && File(reading.fotoPath!).existsSync()
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.file(
-                                File(reading.fotoPath!),
-                                width: 38,
-                                height: 38,
-                                fit: BoxFit.cover,
-                              ),
+                      leading: MeterPhotoImage.hasDisplayablePath(reading.fotoPath)
+                          ? MeterPhotoImage(
+                              fotoPath: reading.fotoPath,
+                              width: 38,
+                              height: 38,
                             )
                           : Container(
                               width: 38,
@@ -314,6 +311,7 @@ class MeterScreen extends StatelessWidget {
                           PopupMenuButton<String>(
                             icon: const Icon(Icons.more_vert, size: 18, color: AppConstants.textMuted),
                             onSelected: (action) {
+                              if (!OfflineStatusBanner.ensureOnlineForWrite(context)) return;
                               if (action == 'edit') {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
@@ -353,6 +351,7 @@ class MeterScreen extends StatelessWidget {
           height: 44,
           child: ElevatedButton.icon(
             onPressed: () {
+              if (!OfflineStatusBanner.ensureOnlineForWrite(context)) return;
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const MeterFormScreen()),
               );
@@ -385,7 +384,15 @@ class MeterScreen extends StatelessWidget {
               Navigator.of(dialogCtx).pop();
               final auth = context.read<AuthProvider>();
               final electricity = context.read<ElectricityProvider>();
-              await electricity.deleteMeterReading(reading.id!, auth.currentUser!.id!);
+              final ok = await electricity.deleteMeterReading(reading.id!, auth.currentUser!.id!);
+              if (!ok && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(electricity.errorMessage ?? 'Gagal menghapus catatan meter.'),
+                    backgroundColor: AppConstants.errorRed,
+                  ),
+                );
+              }
             },
             child: const Text('Hapus'),
           ),

@@ -44,26 +44,25 @@ class ApiClient {
 
   final FlutterSecureStorage _secureStorage = const FlutterSecureStorage();
 
-  /// Bernilai `true` apabila server tidak terjangkau / perangkat sedang tanpa koneksi.
+  /// Bernilai `true` apabila koneksi internet / layanan sedang tidak terjangkau.
   final ValueNotifier<bool> isOffline = ValueNotifier<bool>(false);
 
-  String? _customServerOrigin;
   String? _cachedJwtToken;
   DateTime? _lastOfflineTimestamp;
 
+  static const String _envServerOrigin = String.fromEnvironment('API_URL');
+
   String get defaultServerOrigin {
+    if (_envServerOrigin.trim().isNotEmpty) {
+      return _normalizeOrigin(_envServerOrigin);
+    }
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:3000';
     }
     return 'http://localhost:3000';
   }
 
-  String? get customServerOrigin => _customServerOrigin;
-
-  String get serverOrigin =>
-      (_customServerOrigin != null && _customServerOrigin!.isNotEmpty)
-          ? _customServerOrigin!
-          : defaultServerOrigin;
+  String get serverOrigin => defaultServerOrigin;
 
   String get apiBaseUrl => '$serverOrigin/api';
 
@@ -87,17 +86,18 @@ class ApiClient {
         clean.startsWith('https://');
   }
 
-  /// Memuat konfigurasi URL server kustom dan token JWT tersimpan saat aplikasi menyala.
+  /// Memuat token JWT tersimpan saat aplikasi menyala dan mencetak info teknis ke terminal saja.
   Future<void> init() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final savedOrigin = prefs.getString(AppConstants.keyCustomServerOrigin);
-      if (savedOrigin != null && savedOrigin.trim().isNotEmpty) {
-        _customServerOrigin = _normalizeOrigin(savedOrigin);
-      }
+      await prefs.remove(AppConstants.keyCustomServerOrigin);
       _cachedJwtToken = await getToken();
+      debugPrint('[DEV-API] Base URL aktif : $apiBaseUrl');
+      debugPrint(
+        '[DEV-API] Status JWT     : ${(_cachedJwtToken != null && _cachedJwtToken!.isNotEmpty) ? "Tersimpan (${_cachedJwtToken!.substring(0, _cachedJwtToken!.length > 16 ? 16 : _cachedJwtToken!.length)}...)" : "Belum login"}',
+      );
     } catch (e) {
-      debugPrint('Gagal menginisialisasi ApiClient: $e');
+      debugPrint('[DEV-API] Gagal menginisialisasi ApiClient: $e');
     }
   }
 
@@ -113,20 +113,6 @@ class ApiClient {
       clean = 'http://$clean';
     }
     return clean;
-  }
-
-  /// Menyimpan atau mereset alamat server kustom (berguna saat pengujian di HP fisik via Wi-Fi).
-  Future<void> setCustomServerOrigin(String? origin) async {
-    final prefs = await SharedPreferences.getInstance();
-    if (origin == null || origin.trim().isEmpty) {
-      _customServerOrigin = null;
-      await prefs.remove(AppConstants.keyCustomServerOrigin);
-    } else {
-      final normalized = _normalizeOrigin(origin);
-      _customServerOrigin = normalized;
-      await prefs.setString(AppConstants.keyCustomServerOrigin, normalized);
-    }
-    _lastOfflineTimestamp = null;
   }
 
   // ===================== MANAJEMEN TOKEN JWT =====================
@@ -151,6 +137,9 @@ class ApiClient {
 
   Future<void> saveToken(String token) async {
     _cachedJwtToken = token;
+    debugPrint(
+      '[DEV-API] Token JWT baru disimpan (${token.substring(0, token.length > 16 ? 16 : token.length)}...)',
+    );
     try {
       await _secureStorage.write(key: _secureTokenKey, value: token);
     } catch (_) {}
@@ -160,6 +149,7 @@ class ApiClient {
 
   Future<void> clearToken() async {
     _cachedJwtToken = null;
+    debugPrint('[DEV-API] Token JWT dihapus (Logout)');
     try {
       await _secureStorage.delete(key: _secureTokenKey);
     } catch (_) {}
@@ -259,9 +249,9 @@ class ApiClient {
     }
 
     final serverMessage = bodyMap?['message']?.toString();
+    debugPrint('[DEV-API] Respons gagal HTTP $statusCode: ${response.body}');
     throw ApiException(
-      serverMessage ??
-          'Permintaan gagal diproses oleh server (kode HTTP $statusCode).',
+      serverMessage ?? 'Terjadi kendala sementara. Silakan coba lagi.',
       statusCode: statusCode,
     );
   }
@@ -274,15 +264,17 @@ class ApiClient {
         error is http.ClientException ||
         error is HandshakeException) {
       _markOffline();
+      debugPrint('[DEV-API] Koneksi ke $apiBaseUrl tidak terjangkau ($error)');
       throw ApiException(
         isWriteAction
-            ? 'Sedang offline (mode baca-saja). Sambungkan ke server untuk menambah, mengubah, atau menghapus data.'
-            : 'Server tidak terjangkau. Menampilkan data terakhir yang tersimpan di perangkat.',
+            ? 'Belum dapat menyimpan perubahan saat offline. Periksa koneksi internet Anda.'
+            : 'Sedang offline. Menampilkan data terakhir Anda.',
         isOffline: true,
       );
     }
 
-    throw ApiException('Terjadi gangguan komunikasi: $error');
+    debugPrint('[DEV-API] Gangguan komunikasi: $error');
+    throw const ApiException('Terjadi kendala koneksi. Silakan coba lagi.');
   }
 
   Future<dynamic> get(

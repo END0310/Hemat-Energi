@@ -43,7 +43,7 @@ hemat_energi/
 │           ├── devices.js            # (Ditulis oleh Kevin - Modul 2)
 │           └── targets.js, simulations.js  # (Ditulis oleh Fauzin - Modul 3)
 ├── lib/
-│   ├── core/                         # [FILE BERSAMA] Konfigurasi tema, konstanta, DatabaseHelper SQLite
+│   ├── core/                         # [FILE BERSAMA] Tema, konstanta, ApiClient JWT, DatabaseHelper SQLite
 │   ├── data/
 │   │   ├── models/                   # Model data Modul 1 & Modul 3
 │   │   └── repositories/             # Pintu akses data (API + Cache SQLite) tiap modul
@@ -72,14 +72,14 @@ hemat_energi/
 - [x] Menggabungkan seluruh branch modul ke branch `main` dan menyatukan database SQLite otomatis.
 - [x] Melengkapi fitur lokal Auth & Modul 1: ubah nama profil (`AUTH-04`), login/register email atau username (`AUTH-01/02`), hapus/reset profil listrik (`FR-01`), scroll filter tanggal Hari–Bulan–Tahun & total pengeluaran token (`FR-04`), tombol isi data dummy, serta notifikasi lokal saldo rendah (`NTF-01`).
 - [x] Membangun kerangka `backend/` (Express + MySQL + `schema.sql` + *auto-migration* otomatis tanpa import manual + middleware JWT + upload foto `multer`) beserta seluruh endpoint API Auth & Modul 1 (`/api/auth`, `/api/tariffs`, `/api/profile`, `/api/tokens`, `/api/meter-readings`).
-- [ ] Membuat `ApiClient` & `flutter_secure_storage` di Flutter lalu menyambungkan layar Auth & Modul 1 ke server beserta mode offline baca-saja (`NFR-05`).
+- [x] Membuat `ApiClient` & `flutter_secure_storage` di Flutter (`lib/core/api_client.dart`) lalu menyambungkan layar Auth & Modul 1 ke server beserta Push Notification FCM dan mode offline baca-saja (`NFR-05`).
 - [ ] Melengkapi 3 visualisasi Dashboard (`DB-02`) dan tab Penghematan pada Riwayat (`RW-01`).
 
 ### 2. Kevin Rahmat Illahi — Modul 2 (Monitoring Konsumsi)
 - [ ] Menambahkan fitur **Ubah / Edit Perangkat** pada UI (`AddDeviceScreen` / `DeviceDetailScreen`) agar CRUD perangkat (`FR-05`) lengkap.
 - [ ] Menambahkan kata **“estimasi”** pada badge peringkat di `lib/screens/device_detail_screen.dart` (*“Perangkat dengan estimasi konsumsi terbesar”* sesuai `FR-08`) dan merapikan tombol dummy di `MonitoringScreen`.
 - [ ] Melengkapi isi query CRUD (`GET`, `POST`, `PUT /:id`, `DELETE /:id`) pada file `backend/src/routes/devices.js` *(kerangka route, middleware JWT `req.user.id`, dan tabel `devices` MySQL dari Zikri **sudah siap** dipakai)*.
-- [ ] Membuat `DeviceRepository` di Flutter untuk menghubungkan layar Modul 2 ke `/api/devices` + cache SQLite per `user_id`.
+- [ ] Membuat `DeviceRepository` di Flutter menggunakan `ApiClient.instance` (`lib/core/api_client.dart`) untuk menghubungkan layar Modul 2 ke `/api/devices` + cache SQLite per `user_id`.
 
 ### 3. Fauzin Azimi — Modul 3 (Penghematan Listrik)
 - [ ] Menambahkan fitur & layar/kartu **Evaluasi Penghematan (`FR-12`)** di Modul 3 (membandingkan konsumsi periode sebelumnya vs sekarang: kWh hemat, persentase hemat, dan status target).

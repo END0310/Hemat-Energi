@@ -8,6 +8,7 @@ import '../../core/constants.dart';
 import '../../core/formatters.dart';
 import '../../data/models/meter_reading.dart';
 import '../auth/auth_provider.dart';
+import '../shared/meter_photo_image.dart';
 import 'electricity_provider.dart';
 
 class MeterFormScreen extends StatefulWidget {
@@ -412,16 +413,13 @@ class _MeterFormScreenState extends State<MeterFormScreen> {
                     style: BorderStyle.solid,
                   ),
                 ),
-                child: _fotoPath != null && File(_fotoPath!).existsSync()
+                child: MeterPhotoImage.hasDisplayablePath(_fotoPath)
                     ? Column(
                         children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.file(
-                              File(_fotoPath!),
-                              height: 120,
-                              fit: BoxFit.cover,
-                            ),
+                          MeterPhotoImage(
+                            fotoPath: _fotoPath,
+                            height: 120,
+                            borderRadius: const BorderRadius.all(Radius.circular(8)),
                           ),
                           const SizedBox(height: 8),
                           Row(

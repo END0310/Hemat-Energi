@@ -5,6 +5,7 @@ import '../../core/constants.dart';
 import '../../main.dart';
 import '../electricity/electricity_provider.dart';
 import '../electricity/profile_screen.dart';
+import '../shared/offline_status_banner.dart';
 import 'auth_provider.dart';
 
 class AccountProfileScreen extends StatelessWidget {
@@ -124,7 +125,10 @@ class AccountProfileScreen extends StatelessWidget {
                     ),
                   ),
                   TextButton.icon(
-                    onPressed: () => _showEditNameDialog(context, user?.nama ?? ''),
+                    onPressed: () {
+                      if (!OfflineStatusBanner.ensureOnlineForWrite(context)) return;
+                      _showEditNameDialog(context, user?.nama ?? '');
+                    },
                     icon: const Icon(Icons.edit_outlined, size: 16, color: AppConstants.primaryGreen),
                     label: const Text(
                       'Ubah',
@@ -243,48 +247,6 @@ class AccountProfileScreen extends StatelessWidget {
                           _showNotificationSettings(context);
                         },
                       );
-                    },
-                  ),
-                  const Divider(height: 1, color: AppConstants.borderLight),
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    leading: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: AppConstants.primaryLightGreen,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.science_outlined, color: AppConstants.primaryGreen, size: 20),
-                    ),
-                    title: const Text(
-                      'Isi / Reset Data Contoh (Dummy)',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppConstants.textPrimary,
-                      ),
-                    ),
-                    subtitle: const Text(
-                      'Muat contoh profil, token, & catatan meter untuk uji coba',
-                      style: TextStyle(fontSize: 11, color: AppConstants.textSecondary),
-                    ),
-                    trailing: const Icon(Icons.chevron_right, color: AppConstants.textMuted),
-                    onTap: () async {
-                      if (user?.id == null) return;
-                      final ok = await context.read<ElectricityProvider>().seedDummyDataForUser(user!.id!);
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              ok
-                                  ? 'Data contoh Modul 1 berhasil dimuat!'
-                                  : 'Gagal memuat data contoh.',
-                            ),
-                            backgroundColor: ok ? AppConstants.primaryGreen : AppConstants.errorRed,
-                          ),
-                        );
-                      }
                     },
                   ),
                 ],
@@ -543,7 +505,7 @@ class AccountProfileScreen extends StatelessWidget {
             ),
             SizedBox(height: 10),
             Text(
-              'Fitur Utama:\n• 100% Offline & Penyimpanan Lokal SQLite\n• Perhitungan Konsumsi Aktual Berurutan\n• Estimasi Sisa Hari Saldo Token\n• Riwayat Token & Meter',
+              'Fitur Utama:\n• Catat Pembelian Token & Saldo Meter\n• Pantau Pemakaian Listrik Harian\n• Perkiraan Sisa Hari Token\n• Tetap Dapat Dilihat Saat Offline',
               style: TextStyle(fontSize: 12, height: 1.4),
             ),
             SizedBox(height: 8),

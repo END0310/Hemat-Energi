@@ -136,7 +136,7 @@ class FcmNotificationService with WidgetsBindingObserver {
   Future<void> _requestPermission() async {
     final settings = await _messaging.requestPermission();
     authorizationStatus.value = settings.authorizationStatus;
-    debugPrint('Status izin: ${settings.authorizationStatus}');
+    debugPrint('[DEV-FCM] Status izin     : ${settings.authorizationStatus}');
   }
 
   /// Berlangganan stream onRegistered SEBELUM memanggil register(),
@@ -145,10 +145,10 @@ class FcmNotificationService with WidgetsBindingObserver {
     _registrationSubscription = _messaging.onRegistered.listen(
       (String id) {
         installationId.value = id;
-        debugPrint('Firebase Installation ID: $id');
+        debugPrint('[DEV-FCM] Installation ID : $id');
       },
       onError: (Object error) {
-        debugPrint('Gagal registrasi ke FCM: $error');
+        debugPrint('[DEV-FCM] Gagal registrasi ke FCM: $error');
       },
     );
   }
@@ -209,7 +209,7 @@ class FcmNotificationService with WidgetsBindingObserver {
       }
       await _messaging.subscribeToTopic(nextTopic);
       _subscribedTopic = nextTopic;
-      debugPrint('Berlangganan topik FCM: $nextTopic');
+      debugPrint('[DEV-FCM] Topik aktif     : $nextTopic');
     } catch (e) {
       debugPrint('Gagal berlangganan topik FCM: $e');
     }

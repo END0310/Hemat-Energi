@@ -13,6 +13,7 @@ import '../electricity/history_screen.dart';
 import '../electricity/meter_form_screen.dart';
 import '../electricity/profile_screen.dart';
 import '../electricity/token_form_screen.dart';
+import '../shared/offline_status_banner.dart';
 
 class DashboardScreen extends StatefulWidget {
   final Function(int)? onTabChange;
@@ -235,61 +236,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(height: 14),
                 ],
 
-                // Tombol Praktis Muat Data Contoh (Dummy) jika data masih kosong
-                if (latestReading == null && user?.id != null) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: AppConstants.primaryLightGreen,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppConstants.primaryGreen.withValues(alpha: 0.25)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.science_outlined, color: AppConstants.primaryDarkGreen, size: 20),
-                        const SizedBox(width: 10),
-                        const Expanded(
-                          child: Text(
-                            'Ingin langsung mencoba grafik, filter tanggal, dan notifikasi?',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontFamily: 'Inter',
-                              fontWeight: FontWeight.w600,
-                              color: AppConstants.primaryDarkGreen,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            minimumSize: const Size(0, 32),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          ),
-                          onPressed: electricity.isLoading
-                              ? null
-                              : () async {
-                                  await electricity.seedDummyDataForUser(user!.id!);
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Data contoh Modul 1 berhasil dimuat!'),
-                                        backgroundColor: AppConstants.primaryGreen,
-                                      ),
-                                    );
-                                  }
-                                },
-                          child: const Text(
-                            'Isi Data Dummy',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-
                 // 2. Card Saldo Hijau Figma (Height 138)
                 Container(
                   width: double.infinity,
@@ -457,6 +403,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Expanded(
                       child: InkWell(
                         onTap: () {
+                          if (!OfflineStatusBanner.ensureOnlineForWrite(context)) return;
                           Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => const TokenFormScreen()),
                           );
@@ -522,6 +469,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     Expanded(
                       child: InkWell(
                         onTap: () {
+                          if (!OfflineStatusBanner.ensureOnlineForWrite(context)) return;
                           Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => const MeterFormScreen()),
                           );
@@ -643,7 +591,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: const [
                             Text(
-                              'Target (Modul 3)',
+                              'Target hemat',
                               style: TextStyle(
                                 color: AppConstants.textSecondary,
                                 fontSize: 11,
@@ -652,7 +600,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                             SizedBox(height: 4),
                             Text(
-                              'Belum ada target',
+                              'Belum diatur',
                               style: TextStyle(
                                 color: AppConstants.textPrimary,
                                 fontSize: 14,
@@ -662,7 +610,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             ),
                             SizedBox(height: 2),
                             Text(
-                              'Segera hadir',
+                              'Atur di menu Hemat',
                               style: TextStyle(
                                 color: AppConstants.textSecondary,
                                 fontSize: 10,

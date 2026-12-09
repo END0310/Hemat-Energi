@@ -171,7 +171,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           Icon(Icons.savings_outlined, size: 48, color: AppConstants.textMuted),
                           SizedBox(height: 12),
                           Text(
-                            'Riwayat Penghematan (Modul 3)',
+                            'Belum ada riwayat penghematan',
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
@@ -180,7 +180,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           ),
                           SizedBox(height: 4),
                           Text(
-                            'Fitur penghematan dan evaluasi target akan hadir pada pembaruan Modul 3.',
+                            'Catatan target dan penghematan listrik Anda akan muncul di sini.',
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: 12, color: AppConstants.textSecondary),
                           ),

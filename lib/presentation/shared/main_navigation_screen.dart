@@ -5,6 +5,7 @@ import '../dashboard/dashboard_screen.dart';
 import '../electricity/history_screen.dart';
 import '../electricity/profile_screen.dart';
 import '../saving/saving_screen.dart';
+import 'offline_status_banner.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   final int initialIndex;
@@ -50,9 +51,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         }
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: _currentIndex,
-          children: pages,
+        body: Column(
+          children: [
+            const OfflineStatusBanner(),
+            Expanded(
+              child: IndexedStack(
+                index: _currentIndex,
+                children: pages,
+              ),
+            ),
+          ],
         ),
         bottomNavigationBar: Container(
           height: 72,

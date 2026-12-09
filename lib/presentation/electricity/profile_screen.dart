@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
 import '../auth/auth_provider.dart';
+import '../shared/offline_status_banner.dart';
 import 'electricity_provider.dart';
 import 'meter_screen.dart';
 import 'token_screen.dart';
@@ -345,6 +346,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showEditProfileBottomSheet(BuildContext context) {
+    if (!OfflineStatusBanner.ensureOnlineForWrite(context)) return;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -357,6 +359,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _confirmResetProfile(BuildContext context) {
+    if (!OfflineStatusBanner.ensureOnlineForWrite(context)) return;
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(

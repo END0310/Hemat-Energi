@@ -76,7 +76,7 @@ class AuthService {
     } on ApiException catch (e) {
       if (e.isOffline) {
         throw const ApiException(
-          'Tidak dapat mendaftar akun saat offline. Pastikan server aktif atau cek pengaturan alamat server.',
+          'Belum terhubung ke internet. Periksa koneksi Anda lalu coba lagi.',
           isOffline: true,
         );
       }
@@ -110,7 +110,7 @@ class AuthService {
     } on ApiException catch (e) {
       if (e.isOffline) {
         throw const ApiException(
-          'Tidak dapat terhubung ke server. Pastikan server aktif atau cek alamat server.',
+          'Belum terhubung ke internet. Periksa koneksi Anda lalu coba lagi.',
           isOffline: true,
         );
       }
