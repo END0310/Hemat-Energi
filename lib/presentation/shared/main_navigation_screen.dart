@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../screens/device_list_screen.dart';
+import '../auth/auth_provider.dart';
 import '../dashboard/dashboard_screen.dart';
+import '../electricity/electricity_provider.dart';
 import '../electricity/history_screen.dart';
 import '../electricity/profile_screen.dart';
 import '../saving/saving_screen.dart';
@@ -29,6 +32,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     setState(() {
       _currentIndex = index;
     });
+    if (index == 0 || index == 4) {
+      final userId = context.read<AuthProvider>().currentUser?.id;
+      if (userId != null) {
+        context.read<ElectricityProvider>().refreshCrossModuleData(userId);
+      }
+    }
   }
 
   @override

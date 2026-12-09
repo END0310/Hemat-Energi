@@ -22,6 +22,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final tokens = electricity.tokenPurchases;
     final readings = electricity.meterReadings;
     final periods = electricity.consumptionPeriods;
+    final targets = electricity.savingTargets;
+    final simulations = electricity.savingSimulations;
 
     // Gabungkan seluruh aktivitas menjadi daftar terurut kronologis (terbaru di atas)
     final List<Map<String, dynamic>> allActivities = [];
@@ -65,6 +67,33 @@ class _HistoryScreenState extends State<HistoryScreen> {
             'icon': Icons.bolt_outlined,
           });
         }
+      }
+    }
+
+    if (_selectedFilterIndex == 0 || _selectedFilterIndex == 3) {
+      for (final target in targets) {
+        allActivities.add({
+          'type': 'saving_target',
+          'title': 'Target hemat ${AppFormatters.formatKwh(target.persenHemat)}%',
+          'subtitle':
+              'Target • ${AppFormatters.formatDateShort(target.periodeMulai)} – ${AppFormatters.formatDateShort(target.periodeSelesai)}',
+          'value': '${AppFormatters.formatKwh(target.targetKonsumsi)} kWh',
+          'isPositive': true,
+          'date': target.periodeMulai,
+          'icon': Icons.flag_outlined,
+        });
+      }
+
+      for (final sim in simulations) {
+        allActivities.add({
+          'type': 'saving_simulation',
+          'title': 'Simulasi ${sim.namaPerangkat} (-${AppFormatters.formatKwh(sim.jamDikurangi)} jam)',
+          'subtitle': 'Estimasi hemat • ${AppFormatters.formatDateShort(sim.dibuatPada)}',
+          'value': '±${AppFormatters.formatKwh(sim.kwhHematBulanan)} kWh/bln',
+          'isPositive': true,
+          'date': sim.dibuatPada,
+          'icon': Icons.eco_outlined,
+        });
       }
     }
 
@@ -159,63 +188,44 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
           ),
 
-          // Daftar Aktivitas
+          // Daftar Aktivitas Gabungan (RW-01: Token, Meter, Konsumsi Aktual, & Penghematan)
           Expanded(
-            child: _selectedFilterIndex == 3
+            child: allActivities.isEmpty
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24.0),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          Icon(Icons.savings_outlined, size: 48, color: AppConstants.textMuted),
-                          SizedBox(height: 12),
+                        children: [
+                          Icon(
+                            _selectedFilterIndex == 3 ? Icons.savings_outlined : Icons.history,
+                            size: 48,
+                            color: AppConstants.textMuted,
+                          ),
+                          const SizedBox(height: 12),
                           Text(
-                            'Belum ada riwayat penghematan',
-                            style: TextStyle(
+                            _selectedFilterIndex == 3
+                                ? 'Belum ada riwayat penghematan'
+                                : 'Belum ada riwayat aktivitas',
+                            style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                               color: AppConstants.textPrimary,
                             ),
                           ),
-                          SizedBox(height: 4),
+                          const SizedBox(height: 4),
                           Text(
-                            'Catatan target dan penghematan listrik Anda akan muncul di sini.',
+                            _selectedFilterIndex == 3
+                                ? 'Buat target atau simulasi di menu Hemat agar tercatat di sini.'
+                                : 'Mulai dengan menambahkan token listrik atau mencatat saldo meter.',
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 12, color: AppConstants.textSecondary),
+                            style: const TextStyle(fontSize: 12, color: AppConstants.textSecondary),
                           ),
                         ],
                       ),
                     ),
                   )
-                : allActivities.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24.0),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Icon(Icons.history, size: 48, color: AppConstants.textMuted),
-                              SizedBox(height: 12),
-                              Text(
-                                'Belum ada riwayat aktivitas',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppConstants.textPrimary,
-                                ),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                'Mulai dengan menambahkan token listrik atau mencatat saldo meter.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 12, color: AppConstants.textSecondary),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : ListView.separated(
+                : ListView.separated(
                         padding: const EdgeInsets.all(18),
                         itemCount: allActivities.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 10),

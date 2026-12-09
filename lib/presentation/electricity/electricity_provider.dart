@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
+import '../../core/database_helper.dart';
+import '../../data/dummy/saving_dummy_data.dart';
 import '../../data/models/electricity_profile.dart';
 import '../../data/models/meter_reading.dart';
+import '../../data/models/saving_simulation.dart';
+import '../../data/models/saving_target.dart';
 import '../../data/models/token_purchase.dart';
 import '../../data/repositories/electricity_profile_repository.dart';
 import '../../data/repositories/meter_reading_repository.dart';
+import '../../data/repositories/saving_repository.dart';
 import '../../data/repositories/token_purchase_repository.dart';
 import '../../domain/services/balance_estimator.dart';
 import '../../domain/services/consumption_service.dart';
 import '../../domain/services/low_balance_notification_service.dart';
+import '../../domain/services/saving_calculator.dart';
+import '../../models/device_models.dart';
 
 /// Provider utama untuk Modul 1 (Profil Listrik, Token, Meter, Riwayat, dan Rumus Konsumsi)
 class ElectricityProvider extends ChangeNotifier {
@@ -27,6 +34,15 @@ class ElectricityProvider extends ChangeNotifier {
   double? _remainingDays;
   BalanceStatus _balanceStatus = BalanceStatus.belumCukupData;
   Map<DateTime, double> _sevenDayConsumption = {};
+  double? _periodComparisonPercent;
+
+  // Data ringkasan lintas modul untuk Dashboard (DB-01, DB-02) & Riwayat (RW-01)
+  List<Device> _devices = [];
+  List<SavingTarget> _savingTargets = [];
+  SavingTarget? _activeSavingTarget;
+  List<SavingSimulation> _savingSimulations = [];
+  double _actualConsumptionInTargetPeriod = 0.0;
+  TargetStatus _activeTargetStatus = TargetStatus.belumMulai;
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -52,6 +68,45 @@ class ElectricityProvider extends ChangeNotifier {
   double? get remainingDays => _remainingDays;
   BalanceStatus get balanceStatus => _balanceStatus;
   Map<DateTime, double> get sevenDayConsumption => _sevenDayConsumption;
+  double? get periodComparisonPercent => _periodComparisonPercent;
+
+  List<Device> get devices => _devices;
+  Device? get topConsumingDevice => _devices.isNotEmpty ? _devices.first : null;
+  double get totalEstimatedMonthlyDeviceKwh =>
+      _devices.fold<double>(0.0, (sum, d) => sum + (d.dailyKwh * 30.0));
+
+  /// Estimasi biaya listrik bulanan (Rp) dari konsumsi harian aktual × 30 × tarif
+  /// (atau dari total estimasi perangkat bila catatan meter belum mencukupi).
+  double? get estimatedMonthlyCostRp {
+    if (_tariff == null) return null;
+    if (_averageDailyConsumption != null && _averageDailyConsumption! > 0) {
+      return _averageDailyConsumption! * 30.0 * _tariff!;
+    }
+    if (totalEstimatedMonthlyDeviceKwh > 0) {
+      return totalEstimatedMonthlyDeviceKwh * _tariff!;
+    }
+    return null;
+  }
+
+  List<SavingTarget> get savingTargets => _savingTargets;
+  SavingTarget? get activeSavingTarget => _activeSavingTarget;
+  List<SavingSimulation> get savingSimulations => _savingSimulations;
+  double get actualConsumptionInTargetPeriod => _actualConsumptionInTargetPeriod;
+  TargetStatus get activeTargetStatus => _activeTargetStatus;
+
+  /// Estimasi potensi penghematan bulanan (kWh) jika perangkat terboros dikurangi 1 jam/hari.
+  double? get potentialMonthlySavingKwh {
+    final top = topConsumingDevice;
+    if (top == null || top.dailyHours <= 0) return null;
+    final reducedHours = top.dailyHours >= 1.0 ? 1.0 : top.dailyHours;
+    return ((top.powerWatt * top.quantity * reducedHours) / 1000.0) * 30.0;
+  }
+
+  double? get potentialMonthlySavingRp {
+    final kwh = potentialMonthlySavingKwh;
+    if (kwh == null || _tariff == null) return null;
+    return kwh * _tariff!;
+  }
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -81,7 +136,10 @@ class ElectricityProvider extends ChangeNotifier {
       // 4. Muat catatan meter (DESC untuk tampilan riwayat)
       _meterReadings = await _meterRepo.getMeterReadings(userId, ascending: false);
 
-      // 5. Hitung rumus konsumsi dan estimasi
+      // 5. Muat perangkat (Modul 2) & target/simulasi penghematan (Modul 3)
+      await _loadCrossModuleDataInternal(userId);
+
+      // 6. Hitung rumus konsumsi dan estimasi
       _recalculateMetrics();
 
       // 6. Evaluasi notifikasi lokal saldo token rendah (NTF-01)
@@ -129,6 +187,138 @@ class ElectricityProvider extends ChangeNotifier {
       allTokens: _tokenPurchases,
       today: DateTime.now(),
     );
+
+    // Perbandingan laju konsumsi harian periode terakhir terhadap periode sebelumnya (DB-01)
+    final validPeriods = _consumptionPeriods.where((p) => !p.isNegative).toList();
+    if (validPeriods.length >= 2) {
+      final latest = validPeriods.last;
+      final prev = validPeriods[validPeriods.length - 2];
+      final latestDays =
+          (latest.currentReading.tanggalWaktu.difference(latest.previousReading.tanggalWaktu).inMinutes /
+                  (60.0 * 24.0))
+              .clamp(0.04, 3650.0);
+      final prevDays =
+          (prev.currentReading.tanggalWaktu.difference(prev.previousReading.tanggalWaktu).inMinutes /
+                  (60.0 * 24.0))
+              .clamp(0.04, 3650.0);
+      final latestDaily = latest.consumptionKwh / latestDays;
+      final prevDaily = prev.consumptionKwh / prevDays;
+      if (prevDaily > 0) {
+        _periodComparisonPercent = ((latestDaily - prevDaily) / prevDaily) * 100.0;
+      } else {
+        _periodComparisonPercent = null;
+      }
+    } else {
+      _periodComparisonPercent = null;
+    }
+
+    _recalculateTargetMetrics();
+  }
+
+  Future<void> _loadCrossModuleDataInternal(int userId) async {
+    try {
+      final rawDevices = await DatabaseHelper.instance.getDevices();
+      rawDevices.sort((a, b) => b.dailyKwh.compareTo(a.dailyKwh));
+      _devices = rawDevices;
+    } catch (_) {
+      _devices = [];
+    }
+
+    try {
+      final savingRepo = SavingRepository.instance;
+      var targets = savingRepo.getTargets(userId);
+      if (targets.isEmpty) {
+        targets = savingRepo.getTargets(SavingDummyData.userId);
+      }
+      _savingTargets = targets;
+
+      _activeSavingTarget = savingRepo.getActiveTarget(userId) ??
+          savingRepo.getActiveTarget(SavingDummyData.userId);
+
+      var sims = savingRepo.getSimulations(userId);
+      if (sims.isEmpty) {
+        sims = savingRepo.getSimulations(SavingDummyData.userId);
+      }
+      _savingSimulations = sims;
+    } catch (_) {
+      _savingTargets = [];
+      _activeSavingTarget = null;
+      _savingSimulations = [];
+    }
+  }
+
+  void _recalculateTargetMetrics() {
+    final target = _activeSavingTarget;
+    if (target == null) {
+      _actualConsumptionInTargetPeriod = 0.0;
+      _activeTargetStatus = TargetStatus.belumMulai;
+      return;
+    }
+
+    final startDay = DateTime(
+      target.periodeMulai.year,
+      target.periodeMulai.month,
+      target.periodeMulai.day,
+    );
+    final endDay = DateTime(
+      target.periodeSelesai.year,
+      target.periodeSelesai.month,
+      target.periodeSelesai.day,
+      23,
+      59,
+      59,
+    );
+
+    double totalInPeriod = 0.0;
+    for (final p in _consumptionPeriods) {
+      if (p.isNegative) continue;
+      final pStart = p.previousReading.tanggalWaktu;
+      final pEnd = p.currentReading.tanggalWaktu;
+      if (pEnd.isBefore(startDay) || pStart.isAfter(endDay)) continue;
+
+      final totalMinutes = pEnd.difference(pStart).inMinutes;
+      if (totalMinutes <= 0) {
+        totalInPeriod += p.consumptionKwh;
+      } else {
+        final overlapStart = pStart.isBefore(startDay) ? startDay : pStart;
+        final overlapEnd = pEnd.isAfter(endDay) ? endDay : pEnd;
+        final overlapMinutes = overlapEnd.difference(overlapStart).inMinutes;
+        if (overlapMinutes > 0) {
+          totalInPeriod += p.consumptionKwh * (overlapMinutes / totalMinutes);
+        }
+      }
+    }
+
+    _actualConsumptionInTargetPeriod = totalInPeriod;
+    final totalHari = SavingCalculator.jumlahHari(
+      target.periodeMulai,
+      target.periodeSelesai,
+    );
+    final berjalan = SavingCalculator.hariBerjalan(
+      target.periodeMulai,
+      target.periodeSelesai,
+      DateTime.now(),
+    );
+    final proyeksi = SavingCalculator.proyeksiAkhirPeriode(
+      konsumsiAktual: _actualConsumptionInTargetPeriod,
+      hariBerjalan: berjalan,
+      jumlahHariPeriode: totalHari,
+    );
+
+    _activeTargetStatus = SavingCalculator.statusTarget(
+      targetKonsumsi: target.targetKonsumsi,
+      konsumsiAktual: _actualConsumptionInTargetPeriod,
+      proyeksi: proyeksi,
+      hariBerjalan: berjalan,
+      jumlahHariPeriode: totalHari,
+    );
+  }
+
+  /// Menyegarkan data perangkat (Modul 2) dan target/simulasi (Modul 3) saat berpindah tab.
+  Future<void> refreshCrossModuleData(int userId) async {
+    await _loadCrossModuleDataInternal(userId);
+    _recalculateTargetMetrics();
+    notifyListeners();
   }
 
   // ===================== OPERASI PROFIL LISTRIK =====================

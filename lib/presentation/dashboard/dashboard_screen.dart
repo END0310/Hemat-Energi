@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
+import '../../data/models/saving_target.dart';
 import '../../domain/services/balance_estimator.dart';
+import '../../domain/services/saving_calculator.dart';
 import '../../main.dart';
+import '../../models/device_models.dart';
 import '../auth/account_profile_screen.dart';
 import '../auth/auth_provider.dart';
 import '../electricity/electricity_provider.dart';
@@ -13,6 +16,7 @@ import '../electricity/history_screen.dart';
 import '../electricity/meter_form_screen.dart';
 import '../electricity/profile_screen.dart';
 import '../electricity/token_form_screen.dart';
+import '../electricity/token_screen.dart';
 import '../shared/offline_status_banner.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -333,6 +337,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           ),
                         ],
                       ),
+                      if (profile != null) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            '${profile.kategori} • ${profile.daya} VA',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 12),
 
                       // Baris Bawah: Estimasi Hari & Waktu Diperbarui
@@ -585,52 +610,73 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       const SizedBox(width: 16),
 
-                      // Sisi Kanan: Target Penghematan (Modul 3 Empty State / Stub)
+                      // Sisi Kanan: Ringkasan Target Penghematan Aktif (DB-01)
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
-                            Text(
-                              'Target hemat',
-                              style: TextStyle(
-                                color: AppConstants.textSecondary,
-                                fontSize: 11,
-                                fontFamily: 'Inter',
+                        child: InkWell(
+                          onTap: () => widget.onTabChange?.call(3),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Target hemat',
+                                style: TextStyle(
+                                  color: AppConstants.textSecondary,
+                                  fontSize: 11,
+                                  fontFamily: 'Inter',
+                                ),
                               ),
-                            ),
-                            SizedBox(height: 4),
-                            Text(
-                              'Belum diatur',
-                              style: TextStyle(
-                                color: AppConstants.textPrimary,
-                                fontSize: 14,
-                                fontFamily: 'Inter',
-                                fontWeight: FontWeight.w700,
+                              const SizedBox(height: 4),
+                              Text(
+                                electricity.activeSavingTarget != null
+                                    ? '${AppFormatters.formatKwh(electricity.activeSavingTarget!.targetKonsumsi)} kWh'
+                                    : 'Belum diatur',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppConstants.textPrimary,
+                                  fontSize: 14,
+                                  fontFamily: 'Inter',
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Atur di menu Hemat',
-                              style: TextStyle(
-                                color: AppConstants.textSecondary,
-                                fontSize: 10,
-                                fontFamily: 'Inter',
+                              const SizedBox(height: 2),
+                              Text(
+                                electricity.activeSavingTarget != null
+                                    ? _targetStatusText(electricity.activeTargetStatus)
+                                    : 'Atur di menu Hemat',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: electricity.activeSavingTarget != null
+                                      ? _targetStatusColor(electricity.activeTargetStatus)
+                                      : AppConstants.textSecondary,
+                                  fontSize: 10,
+                                  fontFamily: 'Inter',
+                                  fontWeight: electricity.activeSavingTarget != null
+                                      ? FontWeight.w700
+                                      : FontWeight.w400,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(height: 12),
+
+                // 4b. Ringkasan Keuangan & Pengeluaran Listrik (DB-01 Keuangan)
+                _buildFinancialSummaryCard(context, electricity),
                 const SizedBox(height: 18),
 
-                // 5. Konsumsi 7 Hari Header & Grafik Batang Figma
+                // 5. Visualisasi 1: Konsumsi 7 Hari (DB-02 #1)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text(
-                      'Konsumsi 7 hari',
+                      'Konsumsi 7 hari (aktual)',
                       style: TextStyle(
                         color: AppConstants.textPrimary,
                         fontSize: 13,
@@ -661,99 +707,660 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
-
-                // Grafik Batang 7 Hari persis Figma
                 _buildSevenDayChart(electricity.sevenDayConsumption),
                 const SizedBox(height: 8),
+                _buildPeriodComparisonRow(electricity.periodComparisonPercent),
+                const SizedBox(height: 18),
 
-                // Subtext Perbandingan
+                // 6. Visualisasi 2: Pemakaian Aktual vs Target Penghematan (DB-02 #2)
                 Row(
-                  children: const [
-                    Icon(Icons.trending_down, size: 16, color: AppConstants.primaryGreen),
-                    SizedBox(width: 6),
-                    Expanded(
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: 'Pola konsumsi ',
-                              style: TextStyle(
-                                color: AppConstants.primaryGreen,
-                                fontSize: 11,
-                                fontFamily: 'Inter',
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            TextSpan(
-                              text: 'berdasarkan catatan meter aktual',
-                              style: TextStyle(
-                                color: AppConstants.textSecondary,
-                                fontSize: 11,
-                                fontFamily: 'Inter',
-                                fontWeight: FontWeight.w400,
-                              ),
-                            ),
-                          ],
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Aktual vs target hemat',
+                      style: TextStyle(
+                        color: AppConstants.textPrimary,
+                        fontSize: 13,
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () => widget.onTabChange?.call(3),
+                      child: const Text(
+                        'Atur target',
+                        style: TextStyle(
+                          color: AppConstants.primaryGreen,
+                          fontSize: 12,
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 10),
+                _buildActualVsTargetChart(
+                  target: electricity.activeSavingTarget,
+                  actualKwh: electricity.actualConsumptionInTargetPeriod,
+                  status: electricity.activeTargetStatus,
+                  onTapManage: () => widget.onTabChange?.call(3),
+                ),
+                const SizedBox(height: 18),
+
+                // 7. Visualisasi 3: Estimasi Konsumsi Perangkat (DB-02 #3 & FR-08)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Estimasi konsumsi perangkat',
+                      style: TextStyle(
+                        color: AppConstants.textPrimary,
+                        fontSize: 13,
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    InkWell(
+                      onTap: () => widget.onTabChange?.call(2),
+                      child: const Text(
+                        'Kelola',
+                        style: TextStyle(
+                          color: AppConstants.primaryGreen,
+                          fontSize: 12,
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _buildDeviceEstimationChart(
+                  devices: electricity.devices,
+                  tariff: electricity.tariff,
+                  onTapManage: () => widget.onTabChange?.call(2),
+                ),
                 const SizedBox(height: 16),
 
-                // 6. Kartu Peluang Hemat Minggu Ini (Kuning Sesuai Figma)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: AppConstants.warningBg,
-                    borderRadius: BorderRadius.circular(13),
-                    border: Border.all(color: AppConstants.warningBorder),
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFE984),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(Icons.lightbulb_outline, color: Color(0xFF8C6500), size: 20),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
-                            Text(
-                              'Peluang hemat minggu ini',
-                              style: TextStyle(
-                                color: AppConstants.textPrimary,
-                                fontSize: 12,
-                                fontFamily: 'Inter',
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Kurangi pemakaian AC 1 jam per hari.',
-                              style: TextStyle(
-                                color: AppConstants.textSecondary,
-                                fontSize: 11,
-                                fontFamily: 'Inter',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.chevron_right, color: Color(0xFF8C6500), size: 20),
-                    ],
-                  ),
-                ),
+                // 8. Kartu Peluang Hemat Dinamis (DB-01 Potensi Hemat)
+                _buildSavingOpportunityCard(electricity),
                 const SizedBox(height: 20),
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  String _targetStatusText(TargetStatus status) {
+    switch (status) {
+      case TargetStatus.aman:
+        return 'Status: Aman';
+      case TargetStatus.hampirTercapai:
+        return 'Hampir tercapai';
+      case TargetStatus.berisiko:
+        return 'Berisiko terlampaui';
+      case TargetStatus.tercapai:
+        return 'Target tercapai!';
+      case TargetStatus.tidakTercapai:
+        return 'Melewati target';
+      case TargetStatus.belumMulai:
+        return 'Belum dimulai';
+    }
+  }
+
+  Color _targetStatusColor(TargetStatus status) {
+    switch (status) {
+      case TargetStatus.aman:
+      case TargetStatus.tercapai:
+        return AppConstants.primaryGreen;
+      case TargetStatus.hampirTercapai:
+        return const Color(0xFFB58500);
+      case TargetStatus.berisiko:
+      case TargetStatus.tidakTercapai:
+        return AppConstants.errorRed;
+      case TargetStatus.belumMulai:
+        return AppConstants.textSecondary;
+    }
+  }
+
+  Widget _buildFinancialSummaryCard(
+    BuildContext context,
+    ElectricityProvider electricity,
+  ) {
+    final monthlyNominal =
+        (electricity.monthlyTokenSummary['total_nominal'] as num?)?.toDouble() ?? 0.0;
+    final monthlyKwh =
+        (electricity.monthlyTokenSummary['total_kwh'] as num?)?.toDouble() ?? 0.0;
+    final allTimeNominal =
+        (electricity.allTimeTokenSummary['total_nominal'] as num?)?.toDouble() ?? 0.0;
+    final estMonthlyCost = electricity.estimatedMonthlyCostRp;
+
+    return InkWell(
+      onTap: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const TokenScreen()),
+        );
+      },
+      borderRadius: BorderRadius.circular(13),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: AppConstants.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: const [
+                Expanded(
+                  child: Text(
+                    'Pengeluaran & estimasi biaya',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: AppConstants.textPrimary,
+                      fontSize: 12,
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Text(
+                  'Riwayat token',
+                  style: TextStyle(
+                    color: AppConstants.primaryGreen,
+                    fontSize: 11,
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Token bulan ini',
+                        style: TextStyle(fontSize: 11, color: AppConstants.textSecondary),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        AppFormatters.formatRupiah(monthlyNominal),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppConstants.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        '+${AppFormatters.formatKwh(monthlyKwh)} kWh',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 10, color: AppConstants.primaryGreen),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(width: 1, height: 38, color: AppConstants.borderLight),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Estimasi biaya/bln',
+                        style: TextStyle(fontSize: 11, color: AppConstants.textSecondary),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        estMonthlyCost != null
+                            ? '±${AppFormatters.formatRupiah(estMonthlyCost)}'
+                            : 'Atur profil dulu',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppConstants.textPrimary,
+                        ),
+                      ),
+                      Text(
+                        'Total beli: ${AppFormatters.formatRupiah(allTimeNominal)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 10, color: AppConstants.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPeriodComparisonRow(double? comparisonPercent) {
+    if (comparisonPercent == null) {
+      return Row(
+        children: const [
+          Icon(Icons.insights_outlined, size: 16, color: AppConstants.primaryGreen),
+          SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              'Pola pemakaian berdasarkan catatan saldo meter aktual',
+              style: TextStyle(color: AppConstants.textSecondary, fontSize: 11),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final isDown = comparisonPercent < -0.5;
+    final isUp = comparisonPercent > 0.5;
+    final color = isDown
+        ? AppConstants.primaryGreen
+        : (isUp ? const Color(0xFFB58500) : AppConstants.textSecondary);
+    final icon = isDown
+        ? Icons.trending_down
+        : (isUp ? Icons.trending_up : Icons.trending_flat);
+    final highlight = isDown
+        ? 'Turun ${comparisonPercent.abs().toStringAsFixed(0)}% '
+        : (isUp ? 'Naik ${comparisonPercent.toStringAsFixed(0)}% ' : 'Stabil ');
+
+    return Row(
+      children: [
+        Icon(icon, size: 16, color: color),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: highlight,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const TextSpan(
+                  text: 'dibanding laju pemakaian periode sebelumnya',
+                  style: TextStyle(color: AppConstants.textSecondary, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Visualisasi 2 (DB-02): Perbandingan Pemakaian Aktual vs Target Penghematan
+  Widget _buildActualVsTargetChart({
+    required SavingTarget? target,
+    required double actualKwh,
+    required TargetStatus status,
+    required VoidCallback onTapManage,
+  }) {
+    if (target == null) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: AppConstants.border),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.flag_outlined, color: AppConstants.textMuted, size: 22),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Belum ada target hemat bulan ini. Buat target untuk memantau batas pemakaian Anda.',
+                style: TextStyle(fontSize: 12, color: AppConstants.textSecondary, height: 1.35),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: onTapManage,
+              child: const Text('Buat'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final targetKwh = target.targetKonsumsi > 0 ? target.targetKonsumsi : 1.0;
+    final maxAxis = max(targetKwh, actualKwh) * 1.1;
+    final actualFraction = (actualKwh / maxAxis).clamp(0.0, 1.0);
+    final targetFraction = (targetKwh / maxAxis).clamp(0.0, 1.0);
+    final usedPercent = ((actualKwh / targetKwh) * 100.0).clamp(0.0, 999.0);
+    final isOver = actualKwh > targetKwh;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: AppConstants.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Batang 1: Konsumsi Aktual
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Expanded(
+                child: Text(
+                  'Pemakaian aktual periode ini',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11, color: AppConstants.textSecondary),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${AppFormatters.formatKwh(actualKwh)} kWh',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: isOver ? AppConstants.errorRed : AppConstants.textPrimary,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: actualFraction,
+              minHeight: 10,
+              backgroundColor: const Color(0xFFEDF1ED),
+              valueColor: AlwaysStoppedAnimation<Color>(
+                isOver ? AppConstants.errorRed : AppConstants.primaryGreen,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Batang 2: Batas Target Hemat
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  'Batas target (hemat ${AppFormatters.formatKwh(target.persenHemat)}%)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: AppConstants.textSecondary),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${AppFormatters.formatKwh(target.targetKonsumsi)} kWh',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AppConstants.primaryDarkGreen,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: targetFraction,
+              minHeight: 10,
+              backgroundColor: const Color(0xFFEDF1ED),
+              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF88BFA2)),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Text(
+                  'Terpakai ${usedPercent.toStringAsFixed(0)}% dari kuota target',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: AppConstants.textSecondary),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                _targetStatusText(status),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: _targetStatusColor(status),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Visualisasi 3 (DB-02 & FR-08): Grafik Batang Horizontal Estimasi Konsumsi Perangkat
+  Widget _buildDeviceEstimationChart({
+    required List<Device> devices,
+    required double? tariff,
+    required VoidCallback onTapManage,
+  }) {
+    if (devices.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: AppConstants.border),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.devices_outlined, color: AppConstants.textMuted, size: 22),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'Belum ada perangkat tercatat. Tambahkan perangkat untuk melihat estimasi pemakaian.',
+                style: TextStyle(fontSize: 12, color: AppConstants.textSecondary, height: 1.35),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: onTapManage,
+              child: const Text('Tambah'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final topDevices = devices.take(4).toList();
+    final maxMonthlyKwh = topDevices
+        .map((d) => d.dailyKwh * 30.0)
+        .fold<double>(0.0, (prev, el) => el > prev ? el : prev);
+    final safeMax = maxMonthlyKwh > 0 ? maxMonthlyKwh : 1.0;
+    final topDevice = topDevices.first;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: AppConstants.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ...List.generate(topDevices.length, (index) {
+            final device = topDevices[index];
+            final monthlyKwh = device.dailyKwh * 30.0;
+            final ratio = (monthlyKwh / safeMax).clamp(0.04, 1.0);
+            final estCost = tariff != null ? monthlyKwh * tariff : null;
+            final isTop = index == 0;
+
+            return Padding(
+              padding: EdgeInsets.only(bottom: index == topDevices.length - 1 ? 10 : 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          device.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: isTop ? FontWeight.w700 : FontWeight.w600,
+                            color: AppConstants.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          estCost != null
+                              ? 'Est. ${AppFormatters.formatKwh(monthlyKwh)} kWh/bln • ±${AppFormatters.formatRupiah(estCost)}'
+                              : 'Estimasi ${AppFormatters.formatKwh(monthlyKwh)} kWh/bln',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppConstants.textSecondary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: LinearProgressIndicator(
+                      value: ratio,
+                      minHeight: 8,
+                      backgroundColor: const Color(0xFFEDF1ED),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        isTop ? AppConstants.warningYellow : AppConstants.primaryGreen,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }),
+          const Divider(height: 12, color: AppConstants.borderLight),
+          Row(
+            children: [
+              const Icon(Icons.info_outline, size: 14, color: AppConstants.primaryGreen),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '${topDevice.name} merupakan perangkat dengan estimasi konsumsi terbesar.',
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: AppConstants.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSavingOpportunityCard(ElectricityProvider electricity) {
+    final top = electricity.topConsumingDevice;
+    final saveKwh = electricity.potentialMonthlySavingKwh;
+    final saveRp = electricity.potentialMonthlySavingRp;
+
+    String subtitleText;
+    if (top != null && saveKwh != null && saveKwh > 0) {
+      final rpText = saveRp != null ? ' (±${AppFormatters.formatRupiah(saveRp)})' : '';
+      subtitleText =
+          'Kurangi pemakaian ${top.name} 1 jam/hari untuk estimasi hemat ±${AppFormatters.formatKwh(saveKwh)} kWh$rpText per bulan.';
+    } else {
+      subtitleText = 'Catat perangkat elektronik Anda untuk melihat estimasi peluang hemat.';
+    }
+
+    return InkWell(
+      onTap: () => widget.onTabChange?.call(3),
+      borderRadius: BorderRadius.circular(13),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: AppConstants.warningBg,
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: AppConstants.warningBorder),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFE984),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.lightbulb_outline, color: Color(0xFF8C6500), size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Peluang hemat minggu ini',
+                    style: TextStyle(
+                      color: AppConstants.textPrimary,
+                      fontSize: 12,
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitleText,
+                    style: const TextStyle(
+                      color: AppConstants.textSecondary,
+                      fontSize: 11,
+                      fontFamily: 'Inter',
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: Color(0xFF8C6500), size: 20),
+          ],
         ),
       ),
     );

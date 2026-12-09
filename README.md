@@ -73,7 +73,7 @@ hemat_energi/
 - [x] Melengkapi fitur lokal Auth & Modul 1: ubah nama profil (`AUTH-04`), login/register email atau username (`AUTH-01/02`), hapus/reset profil listrik (`FR-01`), scroll filter tanggal Hari–Bulan–Tahun & total pengeluaran token (`FR-04`), tombol isi data dummy, serta notifikasi lokal saldo rendah (`NTF-01`).
 - [x] Membangun kerangka `backend/` (Express + MySQL + `schema.sql` + *auto-migration* otomatis tanpa import manual + middleware JWT + upload foto `multer`) beserta seluruh endpoint API Auth & Modul 1 (`/api/auth`, `/api/tariffs`, `/api/profile`, `/api/tokens`, `/api/meter-readings`).
 - [x] Membuat `ApiClient` & `flutter_secure_storage` di Flutter (`lib/core/api_client.dart`) lalu menyambungkan layar Auth & Modul 1 ke server beserta Push Notification FCM dan mode offline baca-saja (`NFR-05`).
-- [ ] Melengkapi 3 visualisasi Dashboard (`DB-02`) dan tab Penghematan pada Riwayat (`RW-01`).
+- [x] Melengkapi 3 visualisasi Dashboard (`DB-01`, `DB-02`) dan tab Penghematan pada Riwayat (`RW-01`).
 
 ### 2. Kevin Rahmat Illahi — Modul 2 (Monitoring Konsumsi)
 - [ ] Menambahkan fitur **Ubah / Edit Perangkat** pada UI (`AddDeviceScreen` / `DeviceDetailScreen`) agar CRUD perangkat (`FR-05`) lengkap.
