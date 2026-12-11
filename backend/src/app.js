@@ -12,6 +12,7 @@ const profileRoutes = require('./routes/profile');
 const tokenRoutes = require('./routes/tokens');
 const meterReadingRoutes = require('./routes/meterReadings');
 const deviceRoutes = require('./routes/devices');
+const notificationRoutes = require('./routes/notifications');
 const targetRoutes = require('./routes/targets');
 const simulationRoutes = require('./routes/simulations');
 
@@ -53,6 +54,7 @@ app.use('/api/profile', profileRoutes);
 app.use('/api/tokens', tokenRoutes);
 app.use('/api/meter-readings', meterReadingRoutes);
 app.use('/api/devices', deviceRoutes);
+app.use('/api/notifications', notificationRoutes);
 app.use('/api/targets', targetRoutes);
 app.use('/api/simulations', simulationRoutes);
 

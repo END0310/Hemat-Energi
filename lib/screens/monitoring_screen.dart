@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
-import '../data/database_helper.dart';
+import '../core/database_helper.dart';
+import '../presentation/electricity/meter_form_screen.dart';
+import '../presentation/electricity/token_form_screen.dart';
 import '../models/consumption_models.dart';
 import '../models/electricity_profile_model.dart';
 import '../models/meter_reading_model.dart';
@@ -27,10 +29,10 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
   @override
   void initState() {
     super.initState();
-    _loadData();
+    _loadData(evaluateSpikeNotification: true);
   }
 
-  Future<void> _loadData() async {
+  Future<void> _loadData({bool evaluateSpikeNotification = false}) async {
     setState(() => _isLoading = true);
 
     try {
@@ -46,12 +48,30 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
       final baseline = EnergyCalculatorService.calculateBaselineDailyAverage(periods);
       final weekly = EnergyCalculatorService.generateWeeklyChartPoints(periods: periods);
 
+      if (evaluateSpikeNotification && periods.isNotEmpty) {
+        final latestPeriod = periods.last;
+        // Gunakan baseline dari periode-periode sebelumnya bila tersedia, atau rata-rata keseluruhan
+        final priorPeriods = periods.length > 1
+            ? periods.sublist(0, periods.length - 1)
+            : periods;
+        final referenceBaseline = EnergyCalculatorService.calculateBaselineDailyAverage(priorPeriods);
+        final effectiveBaseline = referenceBaseline > 0 ? referenceBaseline : baseline;
+
+        if (!latestPeriod.isNegative && effectiveBaseline > 0) {
+          await NotificationService.instance.checkAndNotifyConsumptionSpike(
+            todayConsumption: latestPeriod.dailyAverageKwh,
+            baselineAverage: effectiveBaseline,
+            thresholdPercent: 30.0,
+          );
+        }
+      }
+
       if (mounted) {
         setState(() {
-          _meterReadings = readingsAsc.reversed.toList(); // descending untuk tampilan riwayat
+          _meterReadings = readingsAsc.reversed.toList();
           _tokenPurchases = tokensAsc.reversed.toList();
           _profile = profile;
-          _periods = periods.reversed.toList(); // periode terbaru di atas
+          _periods = periods.reversed.toList();
           _baselineDailyAverage = baseline;
           _weeklyPoints = weekly;
           _isLoading = false;
@@ -65,55 +85,23 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
     }
   }
 
-  Future<void> _simulateNextDummyReading() async {
-    final lastKwh = _meterReadings.isNotEmpty ? _meterReadings.first.kwhMeter : 12.7;
-    final nextKwh = (lastKwh - 5.5) > 0 ? (lastKwh - 5.5) : (lastKwh + 15.0);
-    final newReading = MeterReading(
-      readingDate: DateTime.now(),
-      kwhMeter: double.parse(nextKwh.toStringAsFixed(1)),
-      createdAt: DateTime.now(),
+  Future<void> _openMeterForm() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const MeterFormScreen()),
     );
-    await DatabaseHelper.instance.insertMeterReading(newReading);
-
-    final allReadings = await DatabaseHelper.instance.getMeterReadings(ascending: true);
-    final allTokens = await DatabaseHelper.instance.getTokenPurchases(ascending: true);
-    final periods = EnergyCalculatorService.calculateAllPeriods(
-      sortedReadingsAsc: allReadings,
-      allTokens: allTokens,
-    );
-    if (periods.isNotEmpty) {
-      final latestPeriod = periods.last;
-      final baseline = EnergyCalculatorService.calculateBaselineDailyAverage(periods);
-      if (!latestPeriod.isNegative && baseline > 0) {
-        await NotificationService.instance.checkAndNotifyConsumptionSpike(
-          todayConsumption: latestPeriod.dailyAverageKwh,
-          baselineAverage: baseline,
-          thresholdPercent: 30.0,
-        );
-      }
-    }
-
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Simulasi pencatatan saldo dummy (${newReading.kwhMeter} kWh) ditambahkan!'),
-          backgroundColor: AppColors.primaryGreen,
-        ),
-      );
-      _loadData();
+      await _loadData(evaluateSpikeNotification: true);
     }
   }
 
-  Future<void> _resetDummyData() async {
-    await DatabaseHelper.instance.resetDummyModule1Data();
+  Future<void> _openTokenForm() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const TokenFormScreen()),
+    );
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Data dummy Modul 1 berhasil di-reset ke kondisi awal!'),
-          backgroundColor: AppColors.textDark,
-        ),
-      );
-      _loadData();
+      await _loadData(evaluateSpikeNotification: false);
     }
   }
 
@@ -134,14 +122,14 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Perbarui Data',
-            onPressed: _loadData,
+            onPressed: () => _loadData(evaluateSpikeNotification: true),
           ),
         ],
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator(color: AppColors.primaryGreen))
           : RefreshIndicator(
-              onRefresh: _loadData,
+              onRefresh: () => _loadData(evaluateSpikeNotification: true),
               color: AppColors.primaryGreen,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -154,7 +142,8 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
                     _buildActionButtons(),
                     const SizedBox(height: 20),
                     if (_periods.isEmpty) _buildInsufficientDataCard(),
-                    if (_periods.isNotEmpty && _periods.first.isNegative) _buildNegativeWarningCard(_periods.first),
+                    if (_periods.isNotEmpty && _periods.first.isNegative)
+                      _buildNegativeWarningCard(_periods.first),
                     if (_periods.isNotEmpty) ...[
                       _buildLatestConsumptionCard(_periods.first),
                       const SizedBox(height: 20),
@@ -203,15 +192,20 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'SALDO LISTRIK METERAN',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.1,
-                  color: AppColors.textSecondary,
+              const Expanded(
+                child: Text(
+                  'SALDO LISTRIK METERAN',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.1,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
@@ -270,9 +264,13 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
               children: [
                 const Icon(Icons.receipt_outlined, size: 14, color: AppColors.textSecondary),
                 const SizedBox(width: 4),
-                Text(
-                  '${_tokenPurchases.length} riwayat pembelian token (+${_tokenPurchases.fold<double>(0.0, (s, t) => s + t.kwhToken).toStringAsFixed(1)} kWh)',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                Expanded(
+                  child: Text(
+                    '${_tokenPurchases.length} riwayat pembelian token (+${_tokenPurchases.fold<double>(0.0, (s, t) => s + t.kwhToken).toStringAsFixed(1)} kWh)',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
                 ),
               ],
             ),
@@ -293,7 +291,6 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
     return Row(
       children: [
         Expanded(
-          flex: 3,
           child: ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryGreen,
@@ -301,24 +298,23 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
               padding: const EdgeInsets.symmetric(vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            onPressed: _simulateNextDummyReading,
-            icon: const Icon(Icons.play_circle_outline, size: 20),
-            label: const Text('Simulasi Catat Meter', style: TextStyle(fontWeight: FontWeight.bold)),
+            onPressed: _openMeterForm,
+            icon: const Icon(Icons.speed_outlined, size: 20),
+            label: const Text('Catat Meter', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          flex: 2,
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.textSecondary,
-              side: const BorderSide(color: AppColors.cardBorder),
+              foregroundColor: AppColors.primaryGreen,
+              side: const BorderSide(color: AppColors.primaryGreen),
               padding: const EdgeInsets.symmetric(vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            onPressed: _resetDummyData,
-            icon: const Icon(Icons.refresh, size: 18),
-            label: const Text('Reset Data', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+            onPressed: _openTokenForm,
+            icon: const Icon(Icons.confirmation_number_outlined, size: 18),
+            label: const Text('Tambah Token', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
           ),
         ),
       ],
@@ -351,7 +347,7 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
           const SizedBox(height: 8),
           const Text(
             'Untuk menghitung konsumsi aktual, sistem memerlukan minimal 2 catatan saldo meter pada waktu berbeda.\n\n'
-            'Silakan gunakan tombol "Simulasi Catat Meter" di atas untuk menambah pencatatan dummy.',
+            'Silakan gunakan tombol "Catat Meter" di atas untuk mencatat angka saldo meteran listrik Anda.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: AppColors.textSecondary, height: 1.4),
           ),
@@ -376,12 +372,14 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
             children: [
               Icon(Icons.warning_amber_rounded, color: AppColors.errorRed),
               SizedBox(width: 8),
-              Text(
-                'Peringatan: Nilai Konsumsi Negatif',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.errorRed,
-                  fontSize: 14,
+              Expanded(
+                child: Text(
+                  'Peringatan: Nilai Konsumsi Negatif',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.errorRed,
+                    fontSize: 14,
+                  ),
                 ),
               ),
             ],
@@ -415,15 +413,20 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'KONSUMSI AKTUAL PERIODE TERAKHIR',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.1,
-                  color: AppColors.textSecondary,
+              const Expanded(
+                child: Text(
+                  'KONSUMSI AKTUAL PERIODE TERAKHIR',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.1,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
@@ -530,15 +533,20 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'GRAFIK KONSUMSI 7 HARI',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.1,
-                  color: AppColors.textSecondary,
+              const Expanded(
+                child: Text(
+                  'GRAFIK KONSUMSI 7 HARI',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.1,
+                    color: AppColors.textSecondary,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Text(
                 'Rata-rata: ${_baselineDailyAverage.toStringAsFixed(2)} kWh/hari',
                 style: const TextStyle(
@@ -600,6 +608,7 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
           const Center(
             child: Text(
               'Grafik disusun dari pencatatan aktual meter & token dalam 7 hari terakhir',
+              textAlign: TextAlign.center,
               style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
             ),
           ),

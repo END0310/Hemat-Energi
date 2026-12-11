@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../core/app_colors.dart';
-import '../data/database_helper.dart';
+import '../presentation/auth/auth_provider.dart';
 import '../models/device_models.dart';
+import '../data/repositories/device_repository.dart';
 import 'add_device_screen.dart';
 import 'calculator_screen.dart';
 import 'device_analysis_screen.dart';
@@ -21,6 +23,7 @@ class DeviceListScreen extends StatefulWidget {
 class _DeviceListScreenState extends State<DeviceListScreen> {
   List<Device> _devices = [];
   bool _isLoading = true;
+  int? _lastLoadedUserId;
   OverlayEntry? _successOverlay;
   Timer? _successOverlayTimer;
 
@@ -30,10 +33,27 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
     _loadDevices();
   }
 
-  Future<void> _loadDevices() async {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    try {
+      final auth = Provider.of<AuthProvider>(context);
+      final currentId = auth.currentUser?.id;
+      if (currentId != null && currentId != _lastLoadedUserId) {
+        _lastLoadedUserId = currentId;
+        _loadDevices(userId: currentId);
+      }
+    } catch (_) {
+      // Abaikan jika Provider Auth belum tersedia pada konteks pemanggil
+    }
+  }
+
+  Future<void> _loadDevices({int? userId}) async {
     setState(() => _isLoading = true);
     try {
-      final data = await DatabaseHelper.instance.getDevices();
+      final data = await DeviceRepository.instance.getDevices(
+        userId: userId ?? _lastLoadedUserId,
+      );
       if (mounted) {
         setState(() {
           _devices = data;
@@ -52,18 +72,52 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
   }
 
   Future<void> _navigateToAddDevice() async {
-    final result = await Navigator.push<bool>(
+    if (DeviceRepository.instance.isOffline) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Perlu koneksi internet untuk menambah perangkat.'),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+      return;
+    }
+
+    final result = await Navigator.push<dynamic>(
       context,
       MaterialPageRoute(builder: (context) => const AddDeviceScreen()),
     );
 
     if (result == true && mounted) {
-      _showSuccessNotification();
+      _showSuccessNotification('Perangkat berhasil ditambahkan!');
       _loadDevices();
     }
   }
 
-  void _showSuccessNotification() {
+  Future<void> _navigateToEditDevice(Device device) async {
+    if (DeviceRepository.instance.isOffline) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Perlu koneksi internet untuk mengubah perangkat.'),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+      return;
+    }
+
+    final result = await Navigator.push<dynamic>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => AddDeviceScreen(existingDevice: device),
+      ),
+    );
+
+    if (result != null && mounted) {
+      _showSuccessNotification('Perangkat berhasil diperbarui!');
+      _loadDevices();
+    }
+  }
+
+  void _showSuccessNotification(String message) {
     _successOverlayTimer?.cancel();
     _successOverlay?.remove();
 
@@ -90,10 +144,10 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
                   ),
                 ],
               ),
-              child: const Text(
-                'Perangkat berhasil ditambahkan!',
+              child: Text(
+                message,
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
@@ -136,7 +190,18 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
       _loadDevices();
     }
   }
+
   Future<void> _confirmDelete(Device device) async {
+    if (DeviceRepository.instance.isOffline) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Perlu koneksi internet untuk menghapus perangkat.'),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+      return;
+    }
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -160,21 +225,34 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
     );
 
     if (confirm == true && device.id != null) {
-      await DatabaseHelper.instance.deleteDevice(device.id!);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${device.name} berhasil dihapus'),
-            backgroundColor: AppColors.textDark,
-          ),
-        );
-        _loadDevices();
+      try {
+        await DeviceRepository.instance.deleteDevice(device.id!);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('${device.name} berhasil dihapus'),
+              backgroundColor: AppColors.textDark,
+            ),
+          );
+          _loadDevices();
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Gagal menghapus perangkat: $e'),
+              backgroundColor: AppColors.errorRed,
+            ),
+          );
+        }
       }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final isOffline = DeviceRepository.instance.isOffline;
+
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
@@ -229,13 +307,35 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
           ),
         ],
       ),
-      body: _buildBody(),
+      body: Column(
+        children: [
+          if (isOffline)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              color: const Color(0xFFFFF3CD),
+              child: const Row(
+                children: [
+                  Icon(Icons.wifi_off_rounded, size: 18, color: Color(0xFF856404)),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Mode offline (hanya baca). Perlu koneksi internet untuk menambah, mengubah, atau menghapus perangkat.',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF856404)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(child: _buildBody()),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _navigateToAddDevice,
-        backgroundColor: AppColors.primaryGreen,
+        onPressed: isOffline ? null : _navigateToAddDevice,
+        backgroundColor: isOffline ? Colors.grey : AppColors.primaryGreen,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
-        label: const Text('Tambah Perangkat'),
+        label: Text(isOffline ? 'Perlu Koneksi Internet' : 'Tambah Perangkat'),
       ),
     );
   }
@@ -274,7 +374,7 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: AppColors.lightGreen,
                 shape: BoxShape.circle,
               ),
@@ -345,6 +445,8 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
                   children: [
                     Text(
                       device.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -373,9 +475,16 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
               ),
 
               IconButton(
+                icon: const Icon(Icons.edit_outlined, color: AppColors.primaryGreen),
+                onPressed: () => _navigateToEditDevice(device),
+                tooltip: 'Ubah Perangkat',
+                visualDensity: VisualDensity.compact,
+              ),
+              IconButton(
                 icon: const Icon(Icons.delete_outline, color: AppColors.errorRed),
                 onPressed: () => _confirmDelete(device),
                 tooltip: 'Hapus Perangkat',
+                visualDensity: VisualDensity.compact,
               ),
             ],
           ),

@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/app_colors.dart';
-import '../data/database_helper.dart';
+import '../core/database_helper.dart';
 import '../models/device_models.dart';
 import '../models/electricity_profile_model.dart';
+import '../data/repositories/device_repository.dart';
 import '../services/energy_calculator_service.dart';
 
 class CalculatorScreen extends StatefulWidget {
@@ -51,7 +52,7 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
 
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
-    final devices = await DatabaseHelper.instance.getDevices();
+    final devices = await DeviceRepository.instance.getDevices();
     final profile = await DatabaseHelper.instance.getElectricityProfile();
 
     if (mounted) {
@@ -61,12 +62,26 @@ class _CalculatorScreenState extends State<CalculatorScreen> {
         _isLoading = false;
 
         if (widget.initialDevice != null) {
-          _selectDevice(widget.initialDevice!);
+          final matched = _devices.where(
+            (d) =>
+                (widget.initialDevice!.id != null && d.id == widget.initialDevice!.id) ||
+                d.name == widget.initialDevice!.name,
+          );
+          if (matched.isNotEmpty) {
+            _selectDevice(matched.first);
+          } else {
+            _selectedDevice = null;
+            _powerController.text = widget.initialDevice!.powerWatt.toStringAsFixed(0);
+            _hoursController.text = widget.initialDevice!.dailyHours.toStringAsFixed(1);
+            _quantityController.text = widget.initialDevice!.quantity.toString();
+            _recalculate();
+          }
         } else if (_devices.isNotEmpty) {
           _selectDevice(_devices.first);
         } else {
-          _powerController.text = '500';
-          _hoursController.text = '6';
+          _selectedDevice = null;
+          _powerController.text = '';
+          _hoursController.text = '';
           _quantityController.text = '1';
           _recalculate();
         }

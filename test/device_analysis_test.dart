@@ -69,5 +69,30 @@ void main() {
 
       expect(ranked.isEmpty, true);
     });
+
+    test('Konversi Device dari dan ke JSON REST API (/api/devices) akurat', () {
+      final apiJson = {
+        'id': 12,
+        'user_id': 3,
+        'nama': 'Dispenser Kos',
+        'watt': 350.0,
+        'jumlah': 1,
+        'jam_per_hari': 5.5,
+      };
+
+      final parsed = Device.fromApiJson(apiJson);
+      expect(parsed.id, 12);
+      expect(parsed.userId, 3);
+      expect(parsed.name, 'Dispenser Kos');
+      expect(parsed.powerWatt, 350.0);
+      expect(parsed.quantity, 1);
+      expect(parsed.dailyHours, 5.5);
+
+      final payload = parsed.toApiJson();
+      expect(payload['nama'], 'Dispenser Kos');
+      expect(payload['watt'], 350.0);
+      expect(payload['jumlah'], 1);
+      expect(payload['jam_per_hari'], 5.5);
+    });
   });
 }

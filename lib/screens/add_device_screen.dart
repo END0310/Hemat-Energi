@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_colors.dart';
-import '../data/database_helper.dart';
 import '../models/device_models.dart';
+import '../data/repositories/device_repository.dart';
 
 class AddDeviceScreen extends StatefulWidget {
-  const AddDeviceScreen({super.key});
+  final Device? existingDevice;
+
+  const AddDeviceScreen({
+    super.key,
+    this.existingDevice,
+  });
 
   @override
   State<AddDeviceScreen> createState() => _AddDeviceScreenState();
@@ -15,12 +20,38 @@ class AddDeviceScreen extends StatefulWidget {
 class _AddDeviceScreenState extends State<AddDeviceScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  final _nameController = TextEditingController();
-  final _powerController = TextEditingController();
-  final _quantityController = TextEditingController(text: '1');
-  final _hoursController = TextEditingController();
+  late final TextEditingController _nameController;
+  late final TextEditingController _powerController;
+  late final TextEditingController _quantityController;
+  late final TextEditingController _hoursController;
 
   bool _isSaving = false;
+
+  bool get _isEditing => widget.existingDevice != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingDevice;
+    _nameController = TextEditingController(text: existing?.name ?? '');
+    _powerController = TextEditingController(
+      text: existing != null
+          ? (existing.powerWatt == existing.powerWatt.roundToDouble()
+              ? existing.powerWatt.toStringAsFixed(0)
+              : existing.powerWatt.toString())
+          : '',
+    );
+    _quantityController = TextEditingController(
+      text: existing != null ? existing.quantity.toString() : '1',
+    );
+    _hoursController = TextEditingController(
+      text: existing != null
+          ? (existing.dailyHours == existing.dailyHours.roundToDouble()
+              ? existing.dailyHours.toStringAsFixed(0)
+              : existing.dailyHours.toString())
+          : '',
+    );
+  }
 
   @override
   void dispose() {
@@ -40,21 +71,32 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
 
     try {
       final name = _nameController.text.trim();
-      final power = double.parse(_powerController.text.trim());
+      final power = double.parse(_powerController.text.trim().replaceAll(',', '.'));
       final quantity = int.parse(_quantityController.text.trim());
-      final hours = double.parse(_hoursController.text.trim());
+      final hours = double.parse(_hoursController.text.trim().replaceAll(',', '.'));
 
-      final newDevice = Device(
-        name: name,
-        powerWatt: power,
-        quantity: quantity,
-        dailyHours: hours,
-      );
-
-      await DatabaseHelper.instance.insertDevice(newDevice);
-
-      if (mounted) {
-        Navigator.pop(context, true);
+      if (_isEditing) {
+        final updated = widget.existingDevice!.copyWith(
+          name: name,
+          powerWatt: power,
+          quantity: quantity,
+          dailyHours: hours,
+        );
+        final saved = await DeviceRepository.instance.updateDevice(updated);
+        if (mounted) {
+          Navigator.pop(context, saved);
+        }
+      } else {
+        final newDevice = Device(
+          name: name,
+          powerWatt: power,
+          quantity: quantity,
+          dailyHours: hours,
+        );
+        await DeviceRepository.instance.addDevice(newDevice);
+        if (mounted) {
+          Navigator.pop(context, true);
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -75,9 +117,9 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
-        title: const Text(
-          'Tambah Perangkat',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Text(
+          _isEditing ? 'Ubah Perangkat' : 'Tambah Perangkat',
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         backgroundColor: AppColors.primaryGreen,
         foregroundColor: Colors.white,
@@ -97,14 +139,16 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                   color: AppColors.lightGreen,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
-                    Icon(Icons.info_outline, color: AppColors.primaryGreen),
-                    SizedBox(width: 12),
+                    const Icon(Icons.info_outline, color: AppColors.primaryGreen),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Isi data spesifikasi daya perangkat elektronik Anda dengan benar.',
-                        style: TextStyle(
+                        _isEditing
+                            ? 'Perbarui spesifikasi daya atau durasi pemakaian perangkat elektronik Anda.'
+                            : 'Isi data spesifikasi daya perangkat elektronik Anda dengan benar.',
+                        style: const TextStyle(
                           fontSize: 13,
                           color: AppColors.textDark,
                           height: 1.3,
@@ -152,7 +196,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                   if (value == null || value.trim().isEmpty) {
                     return 'Daya perangkat wajib diisi';
                   }
-                  final power = double.tryParse(value.trim());
+                  final power = double.tryParse(value.trim().replaceAll(',', '.'));
                   if (power == null) {
                     return 'Masukkan angka daya yang valid';
                   }
@@ -204,7 +248,7 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                   if (value == null || value.trim().isEmpty) {
                     return 'Lama penggunaan wajib diisi';
                   }
-                  final hours = double.tryParse(value.trim());
+                  final hours = double.tryParse(value.trim().replaceAll(',', '.'));
                   if (hours == null) {
                     return 'Masukkan angka jam yang valid';
                   }
@@ -241,9 +285,9 @@ class _AddDeviceScreenState extends State<AddDeviceScreen> {
                             strokeWidth: 2.5,
                           ),
                         )
-                      : const Text(
-                          'Simpan Perangkat',
-                          style: TextStyle(
+                      : Text(
+                          _isEditing ? 'Simpan Perubahan' : 'Simpan Perangkat',
+                          style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),

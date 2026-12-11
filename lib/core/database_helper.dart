@@ -43,7 +43,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 5,
+      version: 7,
       onConfigure: _onConfigure,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
@@ -70,6 +70,17 @@ class DatabaseHelper {
     if (oldVersion < 4) {
       await db.delete('tariff_configs');
       await _seedTariffs(db);
+    }
+    if (oldVersion < 7) {
+      await db.delete(
+        'devices',
+        where: '''
+          (name = 'AC Kamar' AND power_watt = 500.0 AND quantity = 1 AND daily_hours = 6.0) OR
+          (name = 'Kulkas 1 Pintu' AND power_watt = 100.0 AND quantity = 1 AND daily_hours = 15.0) OR
+          (name = 'TV LED Kos' AND power_watt = 100.0 AND quantity = 1 AND daily_hours = 4.0) OR
+          (name = 'Lampu Belajar' AND power_watt = 12.0 AND quantity = 2 AND daily_hours = 8.0)
+        ''',
+      );
     }
   }
 
@@ -207,10 +218,11 @@ class DatabaseHelper {
   }
 
   Future<void> _createModule2Tables(Database db) async {
-    // Tabel devices (FR-05)
+    // Tabel devices (FR-05 - terisolasi per user_id)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS devices (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
         name TEXT NOT NULL,
         power_watt REAL NOT NULL,
         quantity INTEGER NOT NULL,
@@ -218,10 +230,11 @@ class DatabaseHelper {
       );
     ''');
 
-    // Tabel app_notifications (Modul 2)
+    // Tabel app_notifications (Modul 2 & FCM - terisolasi per user_id)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS app_notifications (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER,
         title TEXT NOT NULL,
         message TEXT NOT NULL,
         type TEXT NOT NULL,
@@ -231,19 +244,18 @@ class DatabaseHelper {
       );
     ''');
 
-    // Seed perangkat contoh awal jika belum ada
-    final deviceCountRes = await db.rawQuery('SELECT COUNT(*) as count FROM devices');
-    final deviceCount = Sqflite.firstIntValue(deviceCountRes) ?? 0;
-    if (deviceCount == 0) {
-      final initialDevices = [
-        {'name': 'AC Kamar', 'power_watt': 500.0, 'quantity': 1, 'daily_hours': 6.0},
-        {'name': 'Kulkas 1 Pintu', 'power_watt': 100.0, 'quantity': 1, 'daily_hours': 15.0},
-        {'name': 'TV LED Kos', 'power_watt': 100.0, 'quantity': 1, 'daily_hours': 4.0},
-        {'name': 'Lampu Belajar', 'power_watt': 12.0, 'quantity': 2, 'daily_hours': 8.0},
-      ];
-      for (final dev in initialDevices) {
-        await db.insert('devices', dev);
-      }
+    await _ensureModule2UserIdColumns(db);
+  }
+
+  Future<void> _ensureModule2UserIdColumns(Database db) async {
+    final deviceCols = await db.rawQuery('PRAGMA table_info(devices);');
+    if (deviceCols.isNotEmpty && !deviceCols.any((c) => c['name'] == 'user_id')) {
+      await db.execute('ALTER TABLE devices ADD COLUMN user_id INTEGER;');
+    }
+
+    final notifCols = await db.rawQuery('PRAGMA table_info(app_notifications);');
+    if (notifCols.isNotEmpty && !notifCols.any((c) => c['name'] == 'user_id')) {
+      await db.execute('ALTER TABLE app_notifications ADD COLUMN user_id INTEGER;');
     }
   }
 
@@ -267,10 +279,19 @@ class DatabaseHelper {
   }
 
   // ===================== CRUD DEVICES (Modul 2 - FR-05) =====================
-  Future<int> insertDevice(Device device) async {
+  Future<int?> getActiveUserId() async {
     final db = await database;
+    return _resolveActiveUserId(db);
+  }
+
+  Future<int> insertDevice(Device device, {int? userId}) async {
+    final db = await database;
+    final uid = userId ?? device.userId ?? await _resolveActiveUserId(db);
     final map = device.toMap();
     map.remove('id');
+    if (uid != null) {
+      map['user_id'] = uid;
+    }
     return await db.insert(
       'devices',
       map,
@@ -278,32 +299,63 @@ class DatabaseHelper {
     );
   }
 
-  Future<List<Device>> getDevices() async {
+  Future<List<Device>> getDevices({int? userId}) async {
     final db = await database;
-    final result = await db.query(
-      'devices',
-      orderBy: 'id DESC',
-    );
+    final uid = userId ?? await _resolveActiveUserId(db);
+    if (uid != null) {
+      final result = await db.query(
+        'devices',
+        where: 'user_id = ?',
+        whereArgs: [uid],
+        orderBy: 'id DESC',
+      );
+      return result.map((json) => Device.fromMap(json)).toList();
+    }
+    final result = await db.query('devices', orderBy: 'id DESC');
     return result.map((json) => Device.fromMap(json)).toList();
   }
 
-  Future<int> deleteDevice(int id) async {
+  Future<int> deleteDevice(int id, {int? userId}) async {
     final db = await database;
-    return await db.delete(
-      'devices',
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    final uid = userId ?? await _resolveActiveUserId(db);
+    if (uid != null) {
+      return await db.delete(
+        'devices',
+        where: 'id = ? AND (user_id = ? OR user_id IS NULL)',
+        whereArgs: [id, uid],
+      );
+    }
+    return await db.delete('devices', where: 'id = ?', whereArgs: [id]);
   }
 
-  Future<int> updateDevice(Device device) async {
+  Future<int> updateDevice(Device device, {int? userId}) async {
     final db = await database;
-    return await db.update(
-      'devices',
-      device.toMap(),
-      where: 'id = ?',
-      whereArgs: [device.id],
-    );
+    final uid = userId ?? device.userId ?? await _resolveActiveUserId(db);
+    final map = device.toMap();
+    if (uid != null) {
+      map['user_id'] = uid;
+      return await db.update(
+        'devices',
+        map,
+        where: 'id = ? AND (user_id = ? OR user_id IS NULL)',
+        whereArgs: [device.id, uid],
+      );
+    }
+    return await db.update('devices', map, where: 'id = ?', whereArgs: [device.id]);
+  }
+
+  Future<void> replaceDevicesCacheForUser(int userId, List<Device> devices) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('devices', where: 'user_id = ?', whereArgs: [userId]);
+      for (final d in devices) {
+        await txn.insert(
+          'devices',
+          d.copyWith(userId: userId).toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
   }
 
   // ===================== NOTIFICATIONS (Modul 2) =====================

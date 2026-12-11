@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../core/app_colors.dart';
-import '../data/database_helper.dart';
+import '../core/database_helper.dart';
 import '../models/consumption_models.dart';
 import '../models/electricity_profile_model.dart';
+import '../data/repositories/device_repository.dart';
 import '../services/energy_calculator_service.dart';
 import 'add_device_screen.dart';
 import 'device_detail_screen.dart';
@@ -32,7 +33,7 @@ class _DeviceAnalysisScreenState extends State<DeviceAnalysisScreen> {
     setState(() => _isLoading = true);
 
     try {
-      final devices = await DatabaseHelper.instance.getDevices();
+      final devices = await DeviceRepository.instance.getDevices();
       final profile = await DatabaseHelper.instance.getElectricityProfile();
 
       final ranked = EnergyCalculatorService.rankDevices(
