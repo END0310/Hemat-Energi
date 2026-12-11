@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/api_client.dart';
 import '../../core/constants.dart';
 import '../../core/formatters.dart';
-import '../../data/dummy/saving_dummy_data.dart';
 import '../../data/models/saving_target.dart';
 import '../../data/repositories/saving_repository.dart';
+import '../../domain/services/saving_notification_service.dart';
+import '../auth/auth_provider.dart';
+import '../electricity/electricity_provider.dart';
+import '../shared/offline_status_banner.dart';
+import 'evaluation_screen.dart';
 import 'saving_widgets.dart';
 import 'target_form_screen.dart';
 
 /// FR-09 — Layar Target Penghematan (Layar 14 pada desain).
-/// Mendukung CRUD penuh: Buat, Lihat, Ubah, dan Hapus target.
+/// Mendukung CRUD penuh ke REST API `/api/targets` + cache SQLite:
+/// Buat, Lihat (beserta daftar seluruh target), Ubah, dan Hapus target.
 class TargetScreen extends StatefulWidget {
   const TargetScreen({super.key});
 
@@ -18,22 +26,76 @@ class TargetScreen extends StatefulWidget {
 
 class _TargetScreenState extends State<TargetScreen> {
   final _repo = SavingRepository.instance;
+  bool _isLoading = false;
+  int? _selectedTargetId;
+  bool _didCheckRouteArgs = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _muatData();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didCheckRouteArgs) {
+      _didCheckRouteArgs = true;
+      final arg = ModalRoute.of(context)?.settings.arguments;
+      if (arg != null) {
+        final parsedId = int.tryParse(arg.toString());
+        if (parsedId != null) {
+          _selectedTargetId = parsedId;
+        }
+      }
+    }
+  }
+
+  Future<void> _muatData() async {
+    final userId = context.read<AuthProvider>().currentUser?.id;
+    if (userId == null) return;
+
+    setState(() => _isLoading = true);
+    try {
+      await _repo.fetchTargets(userId);
+      if (!mounted) return;
+      await context.read<ElectricityProvider>().refreshCrossModuleData(userId);
+    } catch (_) {
+      // Gunakan cache terakhir bila gagal memuat
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
 
   Future<void> _bukaForm({SavingTarget? target}) async {
-    await Navigator.of(context).push(
+    if (!OfflineStatusBanner.ensureOnlineForWrite(context)) return;
+    final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => TargetFormScreen(existingTarget: target)),
     );
-    setState(() {});
+    if (changed == true && mounted) {
+      await _muatData();
+    } else if (mounted) {
+      setState(() {});
+    }
   }
 
   void _konfirmasiHapus(SavingTarget target) {
+    if (!OfflineStatusBanner.ensureOnlineForWrite(context)) return;
+    final userId = context.read<AuthProvider>().currentUser?.id;
+    if (userId == null || target.id == null) return;
+
     showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: const Text('Hapus target?', style: SavingText.subheading),
-        content: const Text(
-          'Target penghematan bulan ini akan dihapus.',
+        content: Text(
+          'Target penghematan periode ${AppFormatters.formatDateShort(target.periodeMulai)} – '
+          '${AppFormatters.formatDateShort(target.periodeSelesai)} akan dihapus dari server.',
           style: SavingText.bodyMuted,
         ),
         actions: [
@@ -46,10 +108,31 @@ class _TargetScreenState extends State<TargetScreen> {
               backgroundColor: AppConstants.errorRed,
               minimumSize: const Size(80, 44),
             ),
-            onPressed: () {
-              _repo.deleteTarget(target.id!);
+            onPressed: () async {
               Navigator.of(dialogCtx).pop();
-              setState(() {});
+              try {
+                await _repo.deleteTargetRemote(target.id!, userId);
+                if (!mounted) return;
+                if (_selectedTargetId == target.id) {
+                  _selectedTargetId = null;
+                }
+                await context
+                    .read<ElectricityProvider>()
+                    .refreshCrossModuleData(userId);
+                if (!mounted) return;
+                setState(() {});
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Target penghematan dihapus')),
+                );
+              } on ApiException catch (e) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(e.message),
+                    backgroundColor: AppConstants.errorRed,
+                  ),
+                );
+              }
             },
             child: const Text('Hapus'),
           ),
@@ -58,62 +141,165 @@ class _TargetScreenState extends State<TargetScreen> {
     );
   }
 
+  Future<void> _ujiNotifikasiTarget(SavingTarget target) async {
+    final electricity = context.read<ElectricityProvider>();
+    final result = await SavingNotificationService.instance.cekTargetDetail(
+      target,
+      periods: electricity.consumptionPeriods,
+      force: true,
+    );
+    if (!mounted) return;
+
+    String pesan;
+    if (!result.hasActualData) {
+      pesan =
+          'Belum cukup data aktual (minimal 2 catatan meter) untuk mengirim notifikasi target.';
+    } else if (result.triggered) {
+      pesan = result.fcmSent
+          ? 'Notifikasi "${statusInfo(result.status).label}" dikirim via FCM & Local Notification!'
+          : 'Notifikasi lokal "${statusInfo(result.status).label}" ditampilkan (server FCM belum aktif/offline).';
+    } else {
+      pesan =
+          'Status target saat ini: ${statusInfo(result.status).label} (belum masuk ambang peringatan NTF-03).';
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(pesan)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final targets = _repo.getTargets(SavingDummyData.userId);
-    final active = _repo.getActiveTarget(SavingDummyData.userId) ??
+    final userId = context.watch<AuthProvider>().currentUser?.id;
+    final electricity = context.watch<ElectricityProvider>();
+    final targets = userId != null ? _repo.getTargets(userId) : <SavingTarget>[];
+
+    SavingTarget? current;
+    if (_selectedTargetId != null) {
+      for (final t in targets) {
+        if (t.id == _selectedTargetId) {
+          current = t;
+          break;
+        }
+      }
+    }
+    current ??= (userId != null ? _repo.getActiveTarget(userId) : null) ??
         (targets.isNotEmpty ? targets.first : null);
 
     return Scaffold(
       backgroundColor: AppConstants.background,
       appBar: SavingAppBar(
         title: 'Target penghematan',
-        trailing: active != null
-            ? TextButton(
-                onPressed: () => _bukaForm(target: active),
-                child: const Text(
-                  'Ubah',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppConstants.primaryGreen,
+        trailing: ValueListenableBuilder<bool>(
+          valueListenable: ApiClient.instance.isOffline,
+          builder: (context, offline, _) {
+            if (current == null) return const SizedBox.shrink();
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'Tambah target baru',
+                  onPressed: offline ? null : () => _bukaForm(),
+                  icon: Icon(
+                    Icons.add_circle_outline_rounded,
+                    color: offline
+                        ? AppConstants.textMuted
+                        : AppConstants.primaryGreen,
                   ),
                 ),
-              )
-            : null,
-      ),
-      body: active == null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.flag_outlined, size: 48, color: AppConstants.textMuted),
-                    const SizedBox(height: 12),
-                    const Text('Belum ada target penghematan', style: SavingText.subheading),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'Buat target bulanan untuk memantau pemakaian listrikmu.',
-                      textAlign: TextAlign.center,
-                      style: SavingText.bodyMuted,
+                TextButton(
+                  onPressed: offline ? null : () => _bukaForm(target: current),
+                  child: Text(
+                    'Ubah',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: offline
+                          ? AppConstants.textMuted
+                          : AppConstants.primaryGreen,
                     ),
-                    const SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: () => _bukaForm(),
-                      child: const Text('Buat target'),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            )
-          : _buildContent(active),
+              ],
+            );
+          },
+        ),
+      ),
+      body: Column(
+        children: [
+          const OfflineStatusBanner(),
+          Expanded(
+            child: _isLoading && targets.isEmpty
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      color: AppConstants.primaryGreen,
+                    ),
+                  )
+                : RefreshIndicator(
+                    color: AppConstants.primaryGreen,
+                    onRefresh: _muatData,
+                    child: current == null
+                        ? ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.all(24),
+                            children: [
+                              const SizedBox(height: 80),
+                              const Icon(
+                                Icons.flag_outlined,
+                                size: 48,
+                                color: AppConstants.textMuted,
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Belum ada target penghematan',
+                                textAlign: TextAlign.center,
+                                style: SavingText.subheading,
+                              ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                'Buat target bulanan untuk memantau pemakaian listrikmu dengan acuan mingguan.',
+                                textAlign: TextAlign.center,
+                                style: SavingText.bodyMuted,
+                              ),
+                              const SizedBox(height: 16),
+                              ValueListenableBuilder<bool>(
+                                valueListenable: ApiClient.instance.isOffline,
+                                builder: (context, offline, _) {
+                                  return ElevatedButton(
+                                    onPressed:
+                                        offline ? null : () => _bukaForm(),
+                                    child: Text(
+                                      offline
+                                          ? 'Perlu koneksi internet'
+                                          : 'Buat target',
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          )
+                        : _buildContent(
+                            current,
+                            targets,
+                            electricity,
+                          ),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildContent(SavingTarget target) {
-    final p = _repo.hitungProgress(target);
+  Widget _buildContent(
+    SavingTarget target,
+    List<SavingTarget> allTargets,
+    ElectricityProvider electricity,
+  ) {
+    final p = _repo.hitungProgress(
+      target,
+      periods: electricity.consumptionPeriods,
+    );
     final persen = (p.persenTerpakai * 100).round();
     final maxKwh = (target.targetKonsumsi > p.konsumsiAktual
             ? target.targetKonsumsi
@@ -121,9 +307,10 @@ class _TargetScreenState extends State<TargetScreen> {
         .clamp(1.0, double.infinity);
 
     return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       children: [
-        // Kartu hijau utama: Target konsumsi bulan ini
+        // Kartu hijau utama: Target konsumsi periode
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
@@ -133,37 +320,39 @@ class _TargetScreenState extends State<TargetScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Target konsumsi bulan ini',
-                style: TextStyle(
+              Text(
+                'Target konsumsi (${AppFormatters.formatDateShort(target.periodeMulai)} – '
+                '${AppFormatters.formatDateShort(target.periodeSelesai)})',
+                style: const TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 12,
                   color: Colors.white70,
                 ),
               ),
               const SizedBox(height: 6),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: AppFormatters.formatKwh(target.targetKonsumsi),
-                      style: const TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 32,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    AppFormatters.formatKwh(target.targetKonsumsi),
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
                     ),
-                    const TextSpan(
-                      text: ' kWh',
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 14,
-                        color: Colors.white70,
-                      ),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'kWh  (hemat ${AppFormatters.formatKwh(target.persenHemat)}% dari ${AppFormatters.formatKwh(target.konsumsiSebelumnya)} kWh)',
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      color: Colors.white70,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               ClipRRect(
@@ -203,7 +392,7 @@ class _TargetScreenState extends State<TargetScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Dua kartu berdampingan: Konsumsi saat ini & Sisa target
+        // Dua kartu berdampingan: Konsumsi aktual saat ini & Sisa target
         Row(
           children: [
             Expanded(
@@ -211,7 +400,17 @@ class _TargetScreenState extends State<TargetScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Konsumsi saat ini', style: SavingText.caption),
+                    Row(
+                      children: const [
+                        Expanded(
+                          child: Text(
+                            'Konsumsi aktual',
+                            style: SavingText.caption,
+                          ),
+                        ),
+                        KonsumsiBadge(estimasi: false),
+                      ],
+                    ),
                     const SizedBox(height: 6),
                     Text(
                       '${AppFormatters.formatKwh(p.konsumsiAktual)} kWh',
@@ -227,7 +426,7 @@ class _TargetScreenState extends State<TargetScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Sisa target', style: SavingText.caption),
+                    const Text('Sisa kuota target', style: SavingText.caption),
                     const SizedBox(height: 6),
                     Text(
                       '${AppFormatters.formatKwh(p.sisaTarget)} kWh',
@@ -279,9 +478,39 @@ class _TargetScreenState extends State<TargetScreen> {
         // Banner status target
         StatusBanner.fromStatus(
           p.status,
-          customSubtitle:
-              'Dengan pola saat ini, estimasi konsumsi akhir bulan adalah '
-              '${AppFormatters.formatKwh(p.proyeksi)} kWh.',
+          customSubtitle: !p.punyaDataAktual
+              ? 'Tambahkan minimal 2 catatan saldo meter di Modul 1 agar konsumsi aktual & proyeksi dapat dievaluasi.'
+              : 'Dengan pola aktual saat ini, estimasi konsumsi akhir periode adalah '
+                  '${AppFormatters.formatKwh(p.proyeksi)} kWh.',
+        ),
+        const SizedBox(height: 12),
+
+        // Pintasan Evaluasi Penghematan & Cek Notifikasi FCM
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          EvaluationScreen(initialTargetId: target.id),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.analytics_outlined, size: 18),
+                label: const Text('Evaluasi'),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _ujiNotifikasiTarget(target),
+                icon: const Icon(Icons.notifications_active_outlined, size: 18),
+                label: const Text('Cek Notif FCM'),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 20),
 
@@ -307,14 +536,79 @@ class _TargetScreenState extends State<TargetScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+
+        if (allTargets.length > 1) ...[
+          const SizedBox(height: 20),
+          const Text('Daftar seluruh target', style: SavingText.subheading),
+          const SizedBox(height: 8),
+          ...allTargets.map((item) {
+            final isSelected = item.id == target.id;
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: SavingCard(
+                onTap: () => setState(() => _selectedTargetId = item.id),
+                color: isSelected
+                    ? AppConstants.primaryLightGreen
+                    : AppConstants.surface,
+                borderColor: isSelected
+                    ? AppConstants.primaryGreen
+                    : AppConstants.border,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  children: [
+                    Icon(
+                      isSelected
+                          ? Icons.radio_button_checked_rounded
+                          : Icons.radio_button_off_rounded,
+                      size: 18,
+                      color: isSelected
+                          ? AppConstants.primaryGreen
+                          : AppConstants.textMuted,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${AppFormatters.formatDateShort(item.periodeMulai)} – '
+                            '${AppFormatters.formatDateShort(item.periodeSelesai)}',
+                            style: SavingText.body
+                                .copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Hemat ${AppFormatters.formatKwh(item.persenHemat)}% · '
+                            'Target ${AppFormatters.formatKwh(item.targetKonsumsi)} kWh',
+                            style: SavingText.caption,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+        ],
+
+        const SizedBox(height: 12),
 
         // Tombol hapus target (untuk melengkapi CRUD FR-09)
-        TextButton.icon(
-          onPressed: () => _konfirmasiHapus(target),
-          style: TextButton.styleFrom(foregroundColor: AppConstants.errorRed),
-          icon: const Icon(Icons.delete_outline_rounded, size: 18),
-          label: const Text('Hapus target ini'),
+        ValueListenableBuilder<bool>(
+          valueListenable: ApiClient.instance.isOffline,
+          builder: (context, offline, _) {
+            return TextButton.icon(
+              onPressed: offline ? null : () => _konfirmasiHapus(target),
+              style: TextButton.styleFrom(
+                foregroundColor:
+                    offline ? AppConstants.textMuted : AppConstants.errorRed,
+              ),
+              icon: const Icon(Icons.delete_outline_rounded, size: 18),
+              label: const Text('Hapus target ini'),
+            );
+          },
         ),
       ],
     );
@@ -340,7 +634,7 @@ class _BarCompareRow extends StatelessWidget {
     return Row(
       children: [
         SizedBox(
-          width: 48,
+          width: 52,
           child: Text(label, style: SavingText.caption),
         ),
         Expanded(
@@ -356,9 +650,9 @@ class _BarCompareRow extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         SizedBox(
-          width: 40,
+          width: 56,
           child: Text(
-            AppFormatters.formatKwh(value),
+            '${AppFormatters.formatKwh(value)} kWh',
             textAlign: TextAlign.right,
             style: SavingText.caption.copyWith(
               color: AppConstants.textPrimary,

@@ -46,6 +46,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     } else if (item.type == 'consumption_increase' ||
         item.type == 'consumption_spike') {
       Navigator.of(context).pushNamed('/monitoring');
+    } else if (item.type == 'saving_target') {
+      Navigator.of(context).pushNamed('/saving/target');
     }
   }
 
@@ -67,6 +69,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (type == 'consumption_increase' || type == 'consumption_spike') {
       return Icons.trending_up;
     }
+    if (type == 'saving_target') return Icons.eco_outlined;
     return Icons.notifications_none;
   }
 

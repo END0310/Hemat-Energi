@@ -413,10 +413,10 @@ Seluruh poin terbuka dari draf sebelumnya telah ditetapkan sebagai berikut agar 
 - [ ] Menulis route backend `backend/src/routes/devices.js` (`GET`, `POST`, `PUT`, `DELETE /api/devices`) dan memastikan `NTF-02` ikut terpanggil saat catatan meter baru disimpan.
 
 **3. Tugas Fauzin Azimi (Modul 3 – Penghematan Listrik):**
-- [ ] Membuat fitur & tampilan **Evaluasi Penghematan (`FR-12`)**: menghitung selisih kWh hemat, persentase penghematan antarperiode, dan status ketercapaian target.
-- [ ] Melepas ketergantungan `SavingDummyData` pada `SimulationScreen`, `RecommendationScreen`, dan `SavingRepository` agar membaca daftar perangkat asli dari Modul 2 serta konsumsi aktual & tarif dari Modul 1.
-- [ ] Mengaktifkan pemanggilan otomatis `SavingNotificationService.instance.cekTarget()` (`NTF-03`).
-- [ ] Menulis route backend `backend/src/routes/targets.js` & `backend/src/routes/simulations.js` serta menyambungkan `SavingRepository` ke API server + cache SQLite (`saving_targets` & `saving_simulations`).
+- [x] Membuat fitur & tampilan **Evaluasi Penghematan (`FR-12`)**: menghitung selisih kWh hemat, persentase penghematan antarperiode, dan status ketercapaian target.
+- [x] Melepas ketergantungan `SavingDummyData` pada `SimulationScreen`, `RecommendationScreen`, dan `SavingRepository` agar membaca daftar perangkat asli dari Modul 2 serta konsumsi aktual & tarif dari Modul 1.
+- [x] Mengaktifkan pemanggilan otomatis `SavingNotificationService.instance.cekTarget()` (`NTF-03`).
+- [x] Menulis route backend `backend/src/routes/targets.js` & `backend/src/routes/simulations.js` serta menyambungkan `SavingRepository` ke API server + cache SQLite (`saving_targets` & `saving_simulations`).
 
 > **Aturan Koordinasi File Bersama:** File `lib/main.dart`, `pubspec.yaml`, `lib/core/database_helper.dart`, dan `lib/presentation/shared/main_navigation_screen.dart` dipakai bersama oleh ketiga modul. Kevin dan Fauzin harap berkoordinasi dengan Zikri sebelum mengubah keempat file tersebut agar tidak terjadi konflik saat `git pull` / `git push`.
 

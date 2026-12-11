@@ -32,7 +32,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     setState(() {
       _currentIndex = index;
     });
-    if (index == 0 || index == 4) {
+    if (index == 0 || index == 3 || index == 4) {
       final userId = context.read<AuthProvider>().currentUser?.id;
       if (userId != null) {
         context.read<ElectricityProvider>().refreshCrossModuleData(userId);

@@ -45,6 +45,7 @@ class _OfflineStatusBannerState extends State<OfflineStatusBanner> {
     setState(() => _isRetrying = false);
 
     if (ok) {
+      if (!context.mounted) return;
       final userId = context.read<AuthProvider>().currentUser?.id;
       if (userId != null) {
         await context.read<ElectricityProvider>().loadAllData(userId);

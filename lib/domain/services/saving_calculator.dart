@@ -1,5 +1,5 @@
-/// Rumus-rumus Modul 3 (PRD bagian 13 & 18).
-/// Semua fungsi murni (tanpa database) supaya mudah dibaca dan dijelaskan.
+/// Rumus-rumus Modul 3 (PRD v3.1 Bagian 2.1 & Bagian 2.8).
+/// Semua fungsi murni (tanpa database) supaya mudah diuji, dibaca, dan dijelaskan.
 class SavingCalculator {
   // ---------------------------------------------------------------------------
   // FR-09 — Target Penghematan
@@ -26,6 +26,7 @@ class SavingCalculator {
   /// Hasil dibatasi antara 0 dan jumlah hari periode.
   static int hariBerjalan(DateTime mulai, DateTime selesai, DateTime hariIni) {
     final total = jumlahHari(mulai, selesai);
+    if (total <= 0) return 0;
     final berjalan = _tanggal(hariIni).difference(_tanggal(mulai)).inDays + 1;
     return berjalan.clamp(0, total);
   }
@@ -36,7 +37,7 @@ class SavingCalculator {
     required int hariBerjalan,
     required int jumlahHariPeriode,
   }) {
-    if (hariBerjalan <= 0) return 0;
+    if (hariBerjalan <= 0 || jumlahHariPeriode <= 0) return 0;
     return konsumsiAktual / hariBerjalan * jumlahHariPeriode;
   }
 
@@ -52,7 +53,10 @@ class SavingCalculator {
     return sisaTarget > 0 ? sisaTarget / sisaHari : 0;
   }
 
-  /// Status target sesuai definisi notifikasi Modul 3 di PRD.
+  /// Status target sesuai definisi notifikasi Modul 3 (NTF-03) di PRD Bagian 2.8:
+  /// - Berisiko        : proyeksi akhir periode > target konsumsi
+  /// - Hampir tercapai : sisa periode <= 3 hari dan proyeksi <= target konsumsi
+  /// - Tercapai        : periode selesai (sisa hari <= 0) dan konsumsi aktual <= target konsumsi
   static TargetStatus statusTarget({
     required double targetKonsumsi,
     required double konsumsiAktual,
@@ -100,8 +104,115 @@ class SavingCalculator {
     return kwh * tarif;
   }
 
+  // ---------------------------------------------------------------------------
+  // FR-12 — Evaluasi Penghematan (perbandingan aktual antarperiode)
+  // ---------------------------------------------------------------------------
+
+  /// Selisih kWh hemat = Konsumsi sebelumnya - Konsumsi sekarang.
+  /// Bernilai positif bila lebih hemat, negatif bila lebih boros.
+  static double kwhHemat(double konsumsiSebelumnya, double konsumsiSekarang) {
+    return konsumsiSebelumnya - konsumsiSekarang;
+  }
+
+  /// Persentase hemat = (Sebelumnya - Sekarang) / Sebelumnya x 100%.
+  static double persentaseHemat(
+    double konsumsiSebelumnya,
+    double konsumsiSekarang,
+  ) {
+    if (konsumsiSebelumnya <= 0) return 0;
+    return (konsumsiSebelumnya - konsumsiSekarang) / konsumsiSebelumnya * 100;
+  }
+
+  /// Mengevaluasi hasil penghematan sesuai rumus FR-12 (PRD Bagian 2.8):
+  /// - `kWh hemat = Sebelumnya - Sekarang`
+  /// - `Persentase hemat = (Sebelumnya - Sekarang) / Sebelumnya * 100%`
+  /// - `Status target = Tercapai atau Belum Tercapai`
+  static SavingEvaluationResult evaluasiPenghematan({
+    required double konsumsiSebelumnya,
+    required double konsumsiSekarang,
+    double? targetKonsumsi,
+    double? proyeksiAkhirPeriode,
+    bool periodeSelesai = true,
+    bool punyaDataAktual = true,
+    double? tarifPerKwh,
+  }) {
+    final selisihKwh = kwhHemat(konsumsiSebelumnya, konsumsiSekarang);
+    final persen = persentaseHemat(konsumsiSebelumnya, konsumsiSekarang);
+    final selisihBiaya =
+        tarifPerKwh != null ? estimasiBiaya(selisihKwh, tarifPerKwh) : null;
+
+    bool? tercapai;
+    if (targetKonsumsi != null && targetKonsumsi > 0) {
+      if (!punyaDataAktual) {
+        tercapai = false;
+      } else if (periodeSelesai) {
+        tercapai = konsumsiSekarang <= targetKonsumsi;
+      } else {
+        // Saat periode masih berjalan: dianggap sesuai jalur target hanya jika
+        // konsumsi aktual saat ini <= target DAN proyeksi akhir periode <= target.
+        final acuanProyeksi = proyeksiAkhirPeriode ?? konsumsiSekarang;
+        tercapai =
+            konsumsiSekarang <= targetKonsumsi && acuanProyeksi <= targetKonsumsi;
+      }
+    }
+
+    return SavingEvaluationResult(
+      konsumsiSebelumnya: konsumsiSebelumnya,
+      konsumsiSekarang: konsumsiSekarang,
+      kwhHemat: selisihKwh,
+      persentaseHemat: persen,
+      targetKonsumsi: targetKonsumsi,
+      proyeksiAkhirPeriode: proyeksiAkhirPeriode,
+      periodeSelesai: periodeSelesai,
+      punyaDataAktual: punyaDataAktual,
+      targetTercapai: tercapai,
+      selisihBiayaRp: selisihBiaya,
+    );
+  }
+
   /// Membuang jam/menit supaya hitungan hari tidak meleset.
   static DateTime _tanggal(DateTime d) => DateTime(d.year, d.month, d.day);
+}
+
+/// Hasil evaluasi penghematan antarperiode (FR-12).
+class SavingEvaluationResult {
+  final double konsumsiSebelumnya;
+  final double konsumsiSekarang;
+  final double kwhHemat;
+  final double persentaseHemat;
+  final double? targetKonsumsi;
+  final double? proyeksiAkhirPeriode;
+  final bool periodeSelesai;
+  final bool punyaDataAktual;
+  final bool? targetTercapai;
+  final double? selisihBiayaRp;
+
+  const SavingEvaluationResult({
+    required this.konsumsiSebelumnya,
+    required this.konsumsiSekarang,
+    required this.kwhHemat,
+    required this.persentaseHemat,
+    this.targetKonsumsi,
+    this.proyeksiAkhirPeriode,
+    this.periodeSelesai = true,
+    this.punyaDataAktual = true,
+    this.targetTercapai,
+    this.selisihBiayaRp,
+  });
+
+  bool get lebihHemat => kwhHemat > 0;
+
+  /// Label status target sesuai FR-12 (`Tercapai` atau `Belum tercapai`).
+  String get statusTargetLabel {
+    if (targetKonsumsi == null) return 'Belum ada target';
+    if (!punyaDataAktual) return 'Belum tercapai';
+    if (periodeSelesai) {
+      return (targetTercapai == true) ? 'Tercapai' : 'Belum tercapai';
+    }
+    return (targetTercapai == true)
+        ? 'Tercapai (periode berjalan)'
+        : 'Belum tercapai';
+  }
 }
 
 /// Status target penghematan.

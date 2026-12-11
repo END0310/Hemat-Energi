@@ -22,7 +22,12 @@ import 'presentation/electricity/meter_screen.dart';
 import 'presentation/electricity/profile_screen.dart';
 import 'presentation/electricity/token_form_screen.dart';
 import 'presentation/electricity/token_screen.dart';
+import 'presentation/saving/evaluation_screen.dart';
+import 'presentation/saving/recommendation_screen.dart';
+import 'presentation/saving/simulation_screen.dart';
+import 'presentation/saving/target_screen.dart';
 import 'presentation/shared/main_navigation_screen.dart';
+import 'domain/services/saving_notification_service.dart';
 import 'screens/add_device_screen.dart';
 import 'screens/calculator_screen.dart';
 import 'screens/device_list_screen.dart';
@@ -70,8 +75,9 @@ Future<void> main() async {
 
   runApp(const HematEnergiApp());
 
-  // Inisialisasi izin notifikasi lokal Modul 2 secara non-blocking
+  // Inisialisasi izin notifikasi lokal Modul 2 & Modul 3 secara non-blocking
   NotificationService.instance.initialize().catchError((_) {});
+  SavingNotificationService.instance.init().catchError((_) {});
 }
 
 class HematEnergiApp extends StatelessWidget {
@@ -107,6 +113,10 @@ class HematEnergiApp extends StatelessWidget {
           '/calculator': (context) => const CalculatorScreen(),
           '/monitoring': (context) => const MonitoringScreen(),
           '/notifications': (context) => const NotificationsScreen(),
+          '/saving/target': (context) => const TargetScreen(),
+          '/saving/simulation': (context) => const SimulationScreen(),
+          '/saving/recommendation': (context) => const RecommendationScreen(),
+          '/saving/evaluation': (context) => const EvaluationScreen(),
         },
       ),
     );

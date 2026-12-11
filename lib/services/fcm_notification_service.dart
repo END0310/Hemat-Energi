@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/database_helper.dart';
+import '../domain/services/saving_notification_service.dart';
 import '../models/notification_model.dart';
 
 /// Handler untuk pesan FCM yang tiba saat aplikasi berada di background
@@ -162,6 +163,13 @@ class FcmNotificationService with WidgetsBindingObserver {
       debugPrint('Pesan foreground: ${message.messageId}');
       debugPrint('Data pesan: ${message.data}');
       _recordToLocalHistory(message);
+      if (message.data['type']?.toString() == 'saving_target') {
+        SavingNotificationService.instance.showForegroundFcmNotification(
+          title: message.notification?.title ?? 'Target Penghematan',
+          body: message.notification?.body ?? '',
+          payload: message.data.toString(),
+        );
+      }
       _showInAppBanner(message);
     });
 
@@ -245,7 +253,7 @@ class FcmNotificationService with WidgetsBindingObserver {
       return (data['persenLonjakan'] ?? data['deviceId']) != null;
     }
     if (type == 'saving_target') {
-      return data['targetId'] != null;
+      return true;
     }
     return false;
   }
@@ -325,9 +333,9 @@ class FcmNotificationService with WidgetsBindingObserver {
     // 3. Modul 3 (Fauzin Azimi — NTF-03: Pengingat Target Penghematan)
     // Custom data: type = "saving_target", targetId = "<id target>"
     final String? targetId = message.data['targetId']?.toString();
-    if (type == 'saving_target' && targetId != null) {
+    if (type == 'saving_target') {
       navigatorKey.currentState?.pushNamed(
-        '/notifications',
+        '/saving/target',
         arguments: targetId,
       );
       return;

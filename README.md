@@ -82,10 +82,10 @@ hemat_energi/
 - [ ] Membuat `DeviceRepository` di Flutter menggunakan `ApiClient.instance` (`lib/core/api_client.dart`) untuk menghubungkan layar Modul 2 ke `/api/devices` + cache SQLite per `user_id`.
 
 ### 3. Fauzin Azimi — Modul 3 (Penghematan Listrik)
-- [ ] Menambahkan fitur & layar/kartu **Evaluasi Penghematan (`FR-12`)** di Modul 3 (membandingkan konsumsi periode sebelumnya vs sekarang: kWh hemat, persentase hemat, dan status target).
-- [ ] Mengganti sumber data `SavingDummyData` pada `SimulationScreen` dan `RecommendationScreen` agar membaca daftar perangkat asli dari Modul 2 serta tarif & konsumsi aktual dari Modul 1.
-- [ ] Mengaktifkan pemanggilan otomatis notifikasi target `SavingNotificationService.instance.cekTarget()` (`NTF-03`).
-- [ ] Melengkapi isi query CRUD pada file `backend/src/routes/targets.js` & `backend/src/routes/simulations.js` *(kerangka route, middleware JWT, dan tabel `saving_targets` + `saving_simulations` MySQL dari Zikri **sudah siap** dipakai)*, lalu menyambungkan `SavingRepository` ke API server + cache SQLite.
+- [x] Menambahkan fitur & layar/kartu **Evaluasi Penghematan (`FR-12`)** di Modul 3 (membandingkan konsumsi periode sebelumnya vs sekarang: kWh hemat, persentase hemat, dan status target).
+- [x] Mengganti sumber data `SavingDummyData` pada `SimulationScreen` dan `RecommendationScreen` agar membaca daftar perangkat asli dari Modul 2 serta tarif & konsumsi aktual dari Modul 1.
+- [x] Mengaktifkan pemanggilan otomatis notifikasi target `SavingNotificationService.instance.cekTarget()` (`NTF-03`).
+- [x] Melengkapi isi query CRUD pada file `backend/src/routes/targets.js` & `backend/src/routes/simulations.js` *(kerangka route, middleware JWT, dan tabel `saving_targets` + `saving_simulations` MySQL dari Zikri **sudah siap** dipakai)*, lalu menyambungkan `SavingRepository` ke API server + cache SQLite.
 
 ---
 

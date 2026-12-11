@@ -59,6 +59,7 @@ class DatabaseHelper {
   Future<void> _onCreate(Database db, int version) async {
     await _ensureCoreTables(db);
     await _createModule2Tables(db);
+    await _createModule3Tables(db);
     await _seedTariffs(db);
   }
 
@@ -67,6 +68,7 @@ class DatabaseHelper {
     await _ensureCoreTables(db);
     await _ensureUsersUsernameColumn(db);
     await _createModule2Tables(db);
+    await _createModule3Tables(db);
     if (oldVersion < 4) {
       await db.delete('tariff_configs');
       await _seedTariffs(db);
@@ -89,6 +91,7 @@ class DatabaseHelper {
     await _ensureCoreTables(db);
     await _ensureUsersUsernameColumn(db);
     await _createModule2Tables(db);
+    await _createModule3Tables(db);
     final countRes = await db.rawQuery('SELECT COUNT(*) as count FROM tariff_configs');
     final count = Sqflite.firstIntValue(countRes) ?? 0;
     if (count == 0) {
@@ -257,6 +260,35 @@ class DatabaseHelper {
     if (notifCols.isNotEmpty && !notifCols.any((c) => c['name'] == 'user_id')) {
       await db.execute('ALTER TABLE app_notifications ADD COLUMN user_id INTEGER;');
     }
+  }
+
+  Future<void> _createModule3Tables(Database db) async {
+    // Tabel cache saving_targets (Modul 3 - FR-09)
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS saving_targets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        periode_mulai TEXT NOT NULL,
+        periode_selesai TEXT NOT NULL,
+        konsumsi_baseline_kwh REAL NOT NULL,
+        target_persen REAL NOT NULL,
+        target_konsumsi_kwh REAL NOT NULL
+      );
+    ''');
+
+    // Tabel cache saving_simulations (Modul 3 - FR-10)
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS saving_simulations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        device_id INTEGER NOT NULL,
+        nama_perangkat TEXT NOT NULL,
+        pengurangan_jam_per_hari REAL NOT NULL,
+        estimasi_kwh_hemat_bulan REAL NOT NULL,
+        estimasi_biaya_hemat REAL NOT NULL,
+        dibuat_pada TEXT NOT NULL
+      );
+    ''');
   }
 
   Future<void> _seedTariffs(Database db) async {

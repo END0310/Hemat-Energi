@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../core/database_helper.dart';
-import '../../data/dummy/saving_dummy_data.dart';
 import '../../data/models/electricity_profile.dart';
 import '../../data/models/meter_reading.dart';
 import '../../data/models/saving_simulation.dart';
 import '../../data/models/saving_target.dart';
 import '../../data/models/token_purchase.dart';
+import '../../data/repositories/device_repository.dart';
 import '../../data/repositories/electricity_profile_repository.dart';
 import '../../data/repositories/meter_reading_repository.dart';
 import '../../data/repositories/saving_repository.dart';
@@ -14,6 +14,7 @@ import '../../domain/services/balance_estimator.dart';
 import '../../domain/services/consumption_service.dart';
 import '../../domain/services/low_balance_notification_service.dart';
 import '../../domain/services/saving_calculator.dart';
+import '../../domain/services/saving_notification_service.dart';
 import '../../models/device_models.dart';
 
 /// Provider utama untuk Modul 1 (Profil Listrik, Token, Meter, Riwayat, dan Rumus Konsumsi)
@@ -150,6 +151,15 @@ class ElectricityProvider extends ChangeNotifier {
         meterReadingsCount: _meterReadings.length,
       );
 
+      // 7. Evaluasi otomatis notifikasi target penghematan Modul 3 (NTF-03 via FCM + Local)
+      if (_activeSavingTarget != null && _meterReadings.length >= 2) {
+        await SavingNotificationService.instance.cekTarget(
+          _activeSavingTarget!,
+          periods: _consumptionPeriods,
+          konsumsiAktualOverride: _actualConsumptionInTargetPeriod,
+        );
+      }
+
       _isLoading = false;
       notifyListeners();
     } catch (e) {
@@ -217,33 +227,28 @@ class ElectricityProvider extends ChangeNotifier {
 
   Future<void> _loadCrossModuleDataInternal(int userId) async {
     try {
-      final rawDevices = await DatabaseHelper.instance.getDevices();
+      final rawDevices = await DeviceRepository.instance.getDevices(userId: userId);
       rawDevices.sort((a, b) => b.dailyKwh.compareTo(a.dailyKwh));
       _devices = rawDevices;
     } catch (_) {
-      _devices = [];
+      try {
+        final fallbackDevices = await DatabaseHelper.instance.getDevices(userId: userId);
+        fallbackDevices.sort((a, b) => b.dailyKwh.compareTo(a.dailyKwh));
+        _devices = fallbackDevices;
+      } catch (_) {
+        _devices = [];
+      }
     }
 
     try {
       final savingRepo = SavingRepository.instance;
-      var targets = savingRepo.getTargets(userId);
-      if (targets.isEmpty) {
-        targets = savingRepo.getTargets(SavingDummyData.userId);
-      }
-      _savingTargets = targets;
-
-      _activeSavingTarget = savingRepo.getActiveTarget(userId) ??
-          savingRepo.getActiveTarget(SavingDummyData.userId);
-
-      var sims = savingRepo.getSimulations(userId);
-      if (sims.isEmpty) {
-        sims = savingRepo.getSimulations(SavingDummyData.userId);
-      }
-      _savingSimulations = sims;
+      _savingTargets = await savingRepo.fetchTargets(userId);
+      _activeSavingTarget = savingRepo.getActiveTarget(userId);
+      _savingSimulations = await savingRepo.fetchSimulations(userId);
     } catch (_) {
-      _savingTargets = [];
-      _activeSavingTarget = null;
-      _savingSimulations = [];
+      _savingTargets = SavingRepository.instance.getTargets(userId);
+      _activeSavingTarget = SavingRepository.instance.getActiveTarget(userId);
+      _savingSimulations = SavingRepository.instance.getSimulations(userId);
     }
   }
 
@@ -319,6 +324,14 @@ class ElectricityProvider extends ChangeNotifier {
     await _loadCrossModuleDataInternal(userId);
     _recalculateTargetMetrics();
     notifyListeners();
+
+    if (_activeSavingTarget != null && _meterReadings.length >= 2) {
+      await SavingNotificationService.instance.cekTarget(
+        _activeSavingTarget!,
+        periods: _consumptionPeriods,
+        konsumsiAktualOverride: _actualConsumptionInTargetPeriod,
+      );
+    }
   }
 
   // ===================== OPERASI PROFIL LISTRIK =====================
