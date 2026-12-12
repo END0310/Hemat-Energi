@@ -1,4 +1,4 @@
-import '../../core/constants.dart';
+import '../../config/app_constants.dart';
 
 /// Status kondisi saldo token listrik
 enum BalanceStatus {

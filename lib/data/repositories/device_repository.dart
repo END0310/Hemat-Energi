@@ -1,17 +1,22 @@
-import '../../core/api_client.dart';
-import '../../core/database_helper.dart';
-import '../../models/device_models.dart';
+import '../../domain/models/device.dart';
+import '../services/api_client.dart';
+import '../services/database_helper.dart';
 
 /// Repository Modul 2 untuk manajemen perangkat elektronik (FR-05).
 ///
-/// Terhubung ke `ApiClient.instance` milik tim (JWT `flutter_secure_storage` + `isOffline`)
+/// Terhubung ke `ApiClient` milik tim (JWT `flutter_secure_storage` + `isOffline`)
 /// serta melakukan sinkronisasi cache SQLite lokal terisolasi per `user_id` (`NFR-05`).
 class DeviceRepository {
-  DeviceRepository._();
-  static final DeviceRepository instance = DeviceRepository._();
+  DeviceRepository({
+    ApiClient? apiClient,
+    DatabaseHelper? dbHelper,
+  })  : _api = apiClient ?? ApiClient.instance,
+        _db = dbHelper ?? DatabaseHelper.instance;
 
-  final ApiClient _api = ApiClient.instance;
-  final DatabaseHelper _db = DatabaseHelper.instance;
+  static final DeviceRepository instance = DeviceRepository();
+
+  final ApiClient _api;
+  final DatabaseHelper _db;
 
   bool get isOffline => _api.isOffline.value;
 

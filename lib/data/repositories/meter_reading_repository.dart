@@ -1,8 +1,8 @@
 import 'package:sqflite/sqflite.dart';
 
-import '../../core/api_client.dart';
-import '../../core/database_helper.dart';
-import '../models/meter_reading.dart';
+import '../../domain/models/meter_reading.dart';
+import '../services/api_client.dart';
+import '../services/database_helper.dart';
 
 /// Repository untuk Pencatatan Saldo Meter (/api/meter-readings) dengan dukungan
 /// unggah foto bukti `multipart/form-data` ke server Express + cache SQLite lokal.
@@ -15,17 +15,6 @@ class MeterReadingRepository {
     ApiClient? apiClient,
   })  : _dbHelper = dbHelper ?? DatabaseHelper.instance,
         _apiClient = apiClient ?? ApiClient.instance;
-
-  MeterReading _mapServerMeterReading(Map<String, dynamic> map) {
-    final rawDate = (map['tanggal'] ?? map['tanggal_waktu']) as String;
-    return MeterReading(
-      id: (map['id'] as num?)?.toInt(),
-      userId: (map['user_id'] as num).toInt(),
-      tanggalWaktu: DateTime.parse(rawDate).toLocal(),
-      saldoKwh: (map['saldo_kwh'] as num).toDouble(),
-      fotoPath: map['foto_path'] as String?,
-    );
-  }
 
   Future<void> _replaceCachedReadingsForUser(
     int userId,
@@ -62,7 +51,7 @@ class MeterReadingRepository {
       filePath: reading.fotoPath,
     );
 
-    final saved = _mapServerMeterReading(data as Map<String, dynamic>);
+    final saved = MeterReading.fromApiJson(data as Map<String, dynamic>);
     final db = await _dbHelper.database;
     await db.insert(
       'meter_readings',
@@ -95,7 +84,7 @@ class MeterReadingRepository {
       filePath: uploadFilePath,
     );
 
-    final saved = _mapServerMeterReading(data as Map<String, dynamic>);
+    final saved = MeterReading.fromApiJson(data as Map<String, dynamic>);
     final db = await _dbHelper.database;
     return await db.update(
       'meter_readings',
@@ -130,7 +119,7 @@ class MeterReadingRepository {
 
       final list = (data as List)
           .whereType<Map<String, dynamic>>()
-          .map(_mapServerMeterReading)
+          .map(MeterReading.fromApiJson)
           .toList();
 
       await _replaceCachedReadingsForUser(userId, list);

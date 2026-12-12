@@ -1,6 +1,6 @@
 import 'package:sqflite/sqflite.dart';
-import '../../core/database_helper.dart';
-import '../models/user.dart';
+import '../../domain/models/user.dart';
+import '../services/database_helper.dart';
 
 /// Repository untuk operasi tabel 'users' di SQLite
 class UserRepository {

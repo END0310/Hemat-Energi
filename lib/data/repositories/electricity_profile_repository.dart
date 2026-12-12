@@ -1,9 +1,9 @@
 import 'package:sqflite/sqflite.dart';
 
-import '../../core/api_client.dart';
-import '../../core/database_helper.dart';
-import '../models/electricity_profile.dart';
-import '../models/tariff_config.dart';
+import '../../domain/models/electricity_profile.dart';
+import '../../domain/models/tariff_config.dart';
+import '../services/api_client.dart';
+import '../services/database_helper.dart';
 
 /// Repository untuk Profil Listrik (/api/profile) dan Konfigurasi Tarif (/api/tariffs),
 /// lengkap dengan sinkronisasi cache SQLite lokal untuk Mode Offline Baca-Saja (NFR-05).
@@ -16,17 +16,6 @@ class ElectricityProfileRepository {
     ApiClient? apiClient,
   })  : _dbHelper = dbHelper ?? DatabaseHelper.instance,
         _apiClient = apiClient ?? ApiClient.instance;
-
-  ElectricityProfile _mapServerProfile(Map<String, dynamic> map) {
-    return ElectricityProfile(
-      id: (map['id'] as num?)?.toInt(),
-      userId: (map['user_id'] as num).toInt(),
-      kategori: map['kategori'] as String,
-      daya: (map['daya_va'] as num? ?? map['daya'] as num).toInt(),
-      jenisListrik: (map['jenis_listrik'] as String?) ?? 'Prabayar/Token',
-      saldoAwalKwh: (map['saldo_awal_kwh'] as num?)?.toDouble(),
-    );
-  }
 
   Future<void> _cacheProfileLocally(int userId, ElectricityProfile? profile) async {
     final db = await _dbHelper.database;
@@ -57,12 +46,7 @@ class ElectricityProfileRepository {
           await txn.delete('tariff_configs');
           for (final item in data) {
             if (item is Map<String, dynamic>) {
-              final tariff = TariffConfig(
-                id: (item['id'] as num?)?.toInt(),
-                kategori: item['kategori'] as String,
-                daya: (item['daya_va'] as num? ?? item['daya'] as num).toInt(),
-                tarif: (item['tarif_per_kwh'] as num? ?? item['tarif'] as num).toDouble(),
-              );
+              final tariff = TariffConfig.fromApiJson(item);
               await txn.insert(
                 'tariff_configs',
                 tariff.toMap(),
@@ -90,7 +74,8 @@ class ElectricityProfileRepository {
         await _cacheProfileLocally(userId, null);
         return null;
       }
-      final serverProfile = _mapServerProfile(data as Map<String, dynamic>);
+      final serverProfile =
+          ElectricityProfile.fromApiJson(data as Map<String, dynamic>);
       await _cacheProfileLocally(userId, serverProfile);
       return serverProfile;
     } on ApiException catch (e) {
@@ -126,7 +111,7 @@ class ElectricityProfileRepository {
       },
     );
 
-    final saved = _mapServerProfile(data as Map<String, dynamic>);
+    final saved = ElectricityProfile.fromApiJson(data as Map<String, dynamic>);
     await _cacheProfileLocally(saved.userId, saved);
     return saved.id ?? 1;
   }

@@ -1,8 +1,9 @@
 import 'package:sqflite/sqflite.dart';
 
-import '../../core/api_client.dart';
-import '../../core/database_helper.dart';
-import '../models/token_purchase.dart';
+import '../../domain/models/token_purchase.dart';
+import '../model/token_summary_response.dart';
+import '../services/api_client.dart';
+import '../services/database_helper.dart';
 
 /// Repository untuk Transaksi Pembelian Token (/api/tokens & /api/tokens/summary)
 /// beserta sinkronisasi cache SQLite lokal untuk Mode Offline Baca-Saja (NFR-05).
@@ -15,17 +16,6 @@ class TokenPurchaseRepository {
     ApiClient? apiClient,
   })  : _dbHelper = dbHelper ?? DatabaseHelper.instance,
         _apiClient = apiClient ?? ApiClient.instance;
-
-  TokenPurchase _mapServerToken(Map<String, dynamic> map) {
-    final rawDate = (map['tanggal'] ?? map['tanggal_waktu']) as String;
-    return TokenPurchase(
-      id: (map['id'] as num?)?.toInt(),
-      userId: (map['user_id'] as num).toInt(),
-      tanggalWaktu: DateTime.parse(rawDate).toLocal(),
-      nominal: (map['nominal'] as num).toDouble(),
-      kwhToken: (map['kwh_token'] as num).toDouble(),
-    );
-  }
 
   String _formatYmd(DateTime dt) {
     final y = dt.year.toString().padLeft(4, '0');
@@ -66,7 +56,7 @@ class TokenPurchaseRepository {
       },
     );
 
-    final saved = _mapServerToken(data as Map<String, dynamic>);
+    final saved = TokenPurchase.fromApiJson(data as Map<String, dynamic>);
     final db = await _dbHelper.database;
     await db.insert(
       'token_purchases',
@@ -87,7 +77,7 @@ class TokenPurchaseRepository {
       },
     );
 
-    final saved = _mapServerToken(data as Map<String, dynamic>);
+    final saved = TokenPurchase.fromApiJson(data as Map<String, dynamic>);
     final db = await _dbHelper.database;
     return await db.update(
       'token_purchases',
@@ -127,7 +117,7 @@ class TokenPurchaseRepository {
 
       final list = (data as List)
           .whereType<Map<String, dynamic>>()
-          .map(_mapServerToken)
+          .map(TokenPurchase.fromApiJson)
           .toList();
 
       // Sinkronkan seluruh cache user apabila pemanggilan tanpa filter rentang tanggal
@@ -182,12 +172,9 @@ class TokenPurchaseRepository {
       final data = await _apiClient.get('/tokens/summary');
       if (data is Map<String, dynamic> &&
           data['all_time'] is Map<String, dynamic>) {
-        final allTime = data['all_time'] as Map<String, dynamic>;
-        return {
-          'count': (allTime['count'] as num?)?.toInt() ?? 0,
-          'total_nominal': (allTime['total_nominal'] as num?)?.toDouble() ?? 0.0,
-          'total_kwh': (allTime['total_kwh'] as num?)?.toDouble() ?? 0.0,
-        };
+        return TokenSummaryResponse.fromApiJson(
+          data['all_time'] as Map<String, dynamic>,
+        ).toLegacyMap();
       }
     } on ApiException catch (e) {
       if (!e.isOffline) rethrow;
@@ -234,12 +221,9 @@ class TokenPurchaseRepository {
       );
       if (data is Map<String, dynamic> &&
           data['monthly'] is Map<String, dynamic>) {
-        final monthly = data['monthly'] as Map<String, dynamic>;
-        return {
-          'count': (monthly['count'] as num?)?.toInt() ?? 0,
-          'total_nominal': (monthly['total_nominal'] as num?)?.toDouble() ?? 0.0,
-          'total_kwh': (monthly['total_kwh'] as num?)?.toDouble() ?? 0.0,
-        };
+        return TokenSummaryResponse.fromApiJson(
+          data['monthly'] as Map<String, dynamic>,
+        ).toLegacyMap();
       }
     } on ApiException catch (e) {
       if (!e.isOffline) rethrow;

@@ -1,13 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hemat_energi/data/models/meter_reading.dart';
-import 'package:hemat_energi/data/models/saving_simulation.dart';
-import 'package:hemat_energi/data/models/saving_target.dart';
-import 'package:hemat_energi/data/models/token_purchase.dart';
 import 'package:hemat_energi/data/repositories/saving_repository.dart';
+import 'package:hemat_energi/domain/models/device.dart';
+import 'package:hemat_energi/domain/models/meter_reading.dart';
+import 'package:hemat_energi/domain/models/saving_simulation.dart';
+import 'package:hemat_energi/domain/models/saving_target.dart';
+import 'package:hemat_energi/domain/models/token_purchase.dart';
 import 'package:hemat_energi/domain/services/consumption_service.dart';
 import 'package:hemat_energi/domain/services/recommendation_service.dart';
 import 'package:hemat_energi/domain/services/saving_calculator.dart';
-import 'package:hemat_energi/models/device_models.dart';
 
 void main() {
   group('Modul 3 — FR-09 Target Penghematan & NTF-03 Status Target', () {

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hemat_energi/data/models/meter_reading.dart';
-import 'package:hemat_energi/data/models/token_purchase.dart';
+import 'package:hemat_energi/domain/models/meter_reading.dart';
+import 'package:hemat_energi/domain/models/token_purchase.dart';
 import 'package:hemat_energi/domain/services/consumption_service.dart';
 
 void main() {

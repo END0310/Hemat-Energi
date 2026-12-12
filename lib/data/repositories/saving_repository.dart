@@ -1,13 +1,13 @@
 import 'package:sqflite/sqflite.dart';
 
-import '../../core/api_client.dart';
-import '../../core/database_helper.dart';
+import '../../domain/models/meter_reading.dart';
+import '../../domain/models/saving_simulation.dart';
+import '../../domain/models/saving_target.dart';
+import '../../domain/models/token_purchase.dart';
 import '../../domain/services/consumption_service.dart';
 import '../../domain/services/saving_calculator.dart';
-import '../models/meter_reading.dart';
-import '../models/saving_simulation.dart';
-import '../models/saving_target.dart';
-import '../models/token_purchase.dart';
+import '../services/api_client.dart';
+import '../services/database_helper.dart';
 
 /// Repository Modul 3 — Penghematan Listrik (FR-09, FR-10, FR-12, NTF-03).
 ///

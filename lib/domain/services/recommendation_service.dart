@@ -1,4 +1,4 @@
-import '../../models/device_models.dart';
+import '../models/device.dart';
 import 'saving_calculator.dart';
 
 /// FR-11 — Rekomendasi Berbasis Aturan (rule-based, IF–THEN manual).

@@ -1,42 +1,27 @@
 import 'dart:io';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
-import 'core/api_client.dart';
-import 'core/app_theme.dart';
-import 'core/constants.dart';
-import 'firebase_options.dart';
-import 'presentation/auth/account_profile_screen.dart';
-import 'presentation/auth/auth_provider.dart';
-import 'presentation/auth/login_screen.dart';
-import 'presentation/auth/register_screen.dart';
-import 'presentation/auth/splash_screen.dart';
-import 'presentation/electricity/electricity_provider.dart';
-import 'presentation/electricity/history_screen.dart';
-import 'presentation/electricity/meter_form_screen.dart';
-import 'presentation/electricity/meter_screen.dart';
-import 'presentation/electricity/profile_screen.dart';
-import 'presentation/electricity/token_form_screen.dart';
-import 'presentation/electricity/token_screen.dart';
-import 'presentation/saving/evaluation_screen.dart';
-import 'presentation/saving/recommendation_screen.dart';
-import 'presentation/saving/simulation_screen.dart';
-import 'presentation/saving/target_screen.dart';
-import 'presentation/shared/main_navigation_screen.dart';
-import 'domain/services/saving_notification_service.dart';
-import 'screens/add_device_screen.dart';
-import 'screens/calculator_screen.dart';
-import 'screens/device_list_screen.dart';
-import 'screens/monitoring_screen.dart';
-import 'screens/notifications_screen.dart';
-import 'services/fcm_notification_service.dart';
-import 'services/notification_service.dart';
 
-import 'package:intl/date_symbol_data_local.dart';
+import 'config/app_constants.dart';
+import 'config/firebase_options.dart';
+import 'data/repositories/auth_repository.dart';
+import 'data/services/api_client.dart';
+import 'data/services/fcm_notification_service.dart';
+import 'data/services/notification_service.dart';
+import 'data/services/saving_notification_service.dart';
+import 'routing/app_routes.dart';
+import 'ui/auth/view_models/auth_view_model.dart';
+import 'ui/core/themes/app_theme.dart';
+import 'ui/devices/view_models/device_view_model.dart';
+import 'ui/electricity/view_models/electricity_view_model.dart';
+import 'ui/notifications/view_models/notification_view_model.dart';
 
 /// Kunci navigator global untuk berpindah layar saat notifikasi FCM ditekan (Bab 3.7).
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -81,43 +66,28 @@ Future<void> main() async {
 }
 
 class HematEnergiApp extends StatelessWidget {
-  const HematEnergiApp({super.key});
+  final AuthRepository? authRepository;
+
+  const HematEnergiApp({super.key, this.authRepository});
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(
+          create: (_) => AuthProvider(authRepository: authRepository),
+        ),
         ChangeNotifierProvider(create: (_) => ElectricityProvider()),
+        ChangeNotifierProvider(create: (_) => DeviceViewModel()),
+        ChangeNotifierProvider(create: (_) => NotificationViewModel()),
       ],
       child: MaterialApp(
         title: AppConstants.appName,
         debugShowCheckedModeBanner: false,
         navigatorKey: navigatorKey,
         theme: AppTheme.lightTheme,
-        initialRoute: '/',
-        routes: {
-          '/': (context) => const SplashScreen(),
-          '/login': (context) => const LoginScreen(),
-          '/register': (context) => const RegisterScreen(),
-          '/dashboard': (context) => const MainNavigationScreen(),
-          '/account': (context) => const AccountProfileScreen(),
-          '/profile': (context) => const ProfileScreen(),
-          '/token': (context) => const TokenScreen(),
-          '/token/form': (context) => const TokenFormScreen(),
-          '/meter': (context) => const MeterScreen(),
-          '/meter/form': (context) => const MeterFormScreen(),
-          '/history': (context) => const HistoryScreen(),
-          '/devices': (context) => const DeviceListScreen(),
-          '/devices/add': (context) => const AddDeviceScreen(),
-          '/calculator': (context) => const CalculatorScreen(),
-          '/monitoring': (context) => const MonitoringScreen(),
-          '/notifications': (context) => const NotificationsScreen(),
-          '/saving/target': (context) => const TargetScreen(),
-          '/saving/simulation': (context) => const SimulationScreen(),
-          '/saving/recommendation': (context) => const RecommendationScreen(),
-          '/saving/evaluation': (context) => const EvaluationScreen(),
-        },
+        initialRoute: AppRoutes.splash,
+        onGenerateRoute: AppRoutes.onGenerateRoute,
       ),
     );
   }

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hemat_energi/models/device_models.dart';
-import 'package:hemat_energi/services/energy_calculator_service.dart';
+import 'package:hemat_energi/domain/models/device.dart';
+import 'package:hemat_energi/domain/services/energy_calculator_service.dart';
 
 void main() {
   group('FR-08: Analisis & Peringkat Perangkat Tests', () {

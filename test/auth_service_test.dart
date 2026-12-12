@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hemat_energi/domain/services/auth_service.dart';
+import 'package:hemat_energi/data/repositories/auth_repository.dart';
 
 void main() {
   group('AuthService Unit Tests', () {

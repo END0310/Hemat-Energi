@@ -1,5 +1,5 @@
-import '../../data/models/meter_reading.dart';
-import '../../data/models/token_purchase.dart';
+import '../models/meter_reading.dart';
+import '../models/token_purchase.dart';
 
 /// Hasil perhitungan satu periode konsumsi antar dua catatan meter
 class ConsumptionPeriod {
