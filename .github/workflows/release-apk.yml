@@ -41,7 +41,7 @@ jobs:
         run: flutter pub get
 
       - name: Build Release APK
-        run: flutter build apk --release --dart-define=API_URL=https://be-hemat-energi-production.up.railway.app
+        run: flutter build apk --release --android-skip-build-dependency-validation --dart-define=API_URL=https://be-hemat-energi-production.up.railway.app
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
