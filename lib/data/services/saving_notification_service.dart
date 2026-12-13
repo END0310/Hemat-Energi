@@ -11,7 +11,6 @@ import '../../utils/formatters.dart';
 import '../repositories/saving_repository.dart';
 import 'database_helper.dart';
 
-/// Hasil pengecekan kondisi notifikasi target Modul 3 (NTF-03).
 class TargetNotificationCheckResult {
   final TargetStatus status;
   final bool triggered;
@@ -30,19 +29,6 @@ class TargetNotificationCheckResult {
   });
 }
 
-/// Layanan Notifikasi Modul 3 — Target Penghematan (NTF-03 & NFR-06).
-///
-/// Memadukan:
-/// 1. Pengiriman Push Notification **FCM** dari server backend Express (`/api/targets/:id/notify`)
-///    menuju topik pengguna `user_<userId>`.
-/// 2. Penampilan notifikasi di status bar Android saat aplikasi terbuka (*foreground*)
-///    maupun offline menggunakan `flutter_local_notifications`.
-/// 3. Pencatatan ke riwayat notifikasi SQLite (`app_notifications`) agar tampil di layar Notifikasi.
-///
-/// Tiga kondisi pemicu sesuai PRD Bagian 2.8:
-/// - **Berisiko**        : proyeksi akhir periode > target konsumsi
-/// - **Hampir tercapai** : sisa periode <= 3 hari dan proyeksi <= target konsumsi
-/// - **Tercapai**        : periode selesai (sisa hari <= 0) dan konsumsi aktual <= target konsumsi
 class SavingNotificationService {
   SavingNotificationService._();
   static final SavingNotificationService instance = SavingNotificationService._();
@@ -51,7 +37,6 @@ class SavingNotificationService {
       FlutterLocalNotificationsPlugin();
   bool _sudahInit = false;
 
-  // ID notifikasi Modul 3 memakai seri 3xx agar tidak bentrok dengan Modul 1 (101) & Modul 2 (201).
   static const int idBerisiko = 301;
   static const int idHampirTercapai = 302;
   static const int idTercapai = 303;
@@ -60,7 +45,6 @@ class SavingNotificationService {
   static const String _channelName = 'Target Penghematan';
   DateTime? _lastLocalShowAt;
 
-  /// Inisialisasi plugin `flutter_local_notifications` + penanganan klik notifikasi.
   Future<void> init() async {
     if (_sudahInit || kIsWeb) return;
     try {
@@ -83,8 +67,6 @@ class SavingNotificationService {
     }
   }
 
-  /// Mengevaluasi kondisi [target] terhadap konsumsi aktual lalu memicu
-  /// Push Notification FCM dari server Express + Local Notification foreground.
   Future<TargetNotificationCheckResult> cekTargetDetail(
     SavingTarget target, {
     List<ConsumptionPeriod> periods = const [],
@@ -165,7 +147,6 @@ class SavingNotificationService {
     );
   }
 
-  /// Kompatibilitas pemanggilan ringkas yang mengembalikan [TargetStatus].
   Future<TargetStatus> cekTarget(
     SavingTarget target, {
     List<ConsumptionPeriod> periods = const [],
@@ -181,7 +162,6 @@ class SavingNotificationService {
     return result.status;
   }
 
-  /// Anti-duplikasi harian + pengiriman FCM via Backend Express + Local Notification foreground.
   Future<TargetNotificationCheckResult> _kirimNotifikasi({
     required SavingTarget target,
     required TargetStatus status,
@@ -206,7 +186,6 @@ class SavingNotificationService {
       );
     }
 
-    // 1. Minta server Express mengirim Push Notification FCM (NFR-06)
     bool fcmSent = false;
     if (target.id != null) {
       final fcmResult =
@@ -218,7 +197,6 @@ class SavingNotificationService {
       fcmSent = fcmResult?['sent'] == true;
     }
 
-    // 2. Tampilkan lewat flutter_local_notifications saat aplikasi sedang dibuka (foreground / NFR-06)
     await _tampilkanLokal(
       id: id,
       judul: judul,
@@ -226,7 +204,6 @@ class SavingNotificationService {
       payload: 'targetId=${target.id ?? 0}&status=${status.name}',
     );
 
-    // 3. Catat ke riwayat SQLite `app_notifications` jika tidak sedang tercatat otomatis oleh listener FCM Android
     final bool handledByAndroidFcmListener =
         fcmSent && !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
     if (!handledByAndroidFcmListener) {
@@ -253,9 +230,6 @@ class SavingNotificationService {
     );
   }
 
-  /// Menampilkan pesan FCM Modul 3 yang tiba saat aplikasi berada di foreground
-  /// melalui `flutter_local_notifications` (sesuai NFR-06), tanpa duplikasi ganda
-  /// apabila notifikasi lokal baru saja ditampilkan oleh pemicu internal.
   Future<void> showForegroundFcmNotification({
     required String title,
     required String body,

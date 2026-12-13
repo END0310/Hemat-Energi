@@ -44,7 +44,6 @@ class _DeviceListScreenState extends State<DeviceListScreen> {
         _loadDevices(userId: currentId);
       }
     } catch (_) {
-      // Abaikan jika Provider Auth belum tersedia pada konteks pemanggil
     }
   }
 

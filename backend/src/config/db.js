@@ -1,10 +1,6 @@
 const mysql = require('mysql2/promise');
 require('dotenv').config();
 
-/**
- * Pool koneksi MySQL menggunakan mysql2/promise.
- * Pool dipakai supaya koneksi database tetap efisien dan otomatis dikelola ulang.
- */
 const pool = mysql.createPool({
   host: process.env.DB_HOST || '127.0.0.1',
   port: Number(process.env.DB_PORT || 3306),
@@ -17,9 +13,6 @@ const pool = mysql.createPool({
   timezone: '+07:00',
 });
 
-/**
- * Mengecek apakah database MySQL sudah nyala dan tabel sudah di-import.
- */
 async function testDatabaseConnection() {
   try {
     const conn = await pool.getConnection();

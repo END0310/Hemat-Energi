@@ -1,17 +1,11 @@
-/// Entity Saving Target (Modul 3 - FR-09).
-///
-/// Target bulanan dengan monitoring mingguan.
-/// [konsumsiSebelumnya] (`konsumsi_baseline_kwh` pada skema PRD v3.1) disimpan
-/// langsung sebagai baseline saat target dibuat agar acuan tidak berubah
-/// apabila riwayat catatan meter lama diedit.
 class SavingTarget {
   final int? id;
   final int userId;
   final DateTime periodeMulai;
   final DateTime periodeSelesai;
-  final double konsumsiSebelumnya; // konsumsi_baseline_kwh (kWh aktual sebelumnya)
-  final double persenHemat; // target_persen (%)
-  final double targetKonsumsi; // target_konsumsi_kwh = sebelumnya x (1 - persen/100)
+  final double konsumsiSebelumnya;
+  final double persenHemat;
+  final double targetKonsumsi;
 
   SavingTarget({
     this.id,
@@ -51,7 +45,6 @@ class SavingTarget {
     return DateTime(parsed.year, parsed.month, parsed.day);
   }
 
-  /// Map untuk penyimpanan cache SQLite (`saving_targets`).
   Map<String, dynamic> toMap() {
     return {
       if (id != null) 'id': id,
@@ -64,7 +57,6 @@ class SavingTarget {
     };
   }
 
-  /// Payload JSON untuk pengiriman ke REST API (`/api/targets`).
   Map<String, dynamic> toApiBody() {
     return {
       'periode_mulai': formatDateOnly(periodeMulai),

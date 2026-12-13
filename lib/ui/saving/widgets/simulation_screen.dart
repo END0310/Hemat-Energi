@@ -15,12 +15,6 @@ import '../../core/widgets/offline_status_banner.dart';
 import '../../electricity/view_models/electricity_view_model.dart';
 import 'saving_widgets.dart';
 
-/// FR-10 — Simulasi Penghematan (Layar 15 pada desain).
-///
-/// Membaca daftar perangkat asli dari Modul 2 ([Device]) dan tarif resmi
-/// dari profil listrik Modul 1, mendukung CRUD penuh ke REST API
-/// `/api/simulations` + cache SQLite (Simpan, Lihat, Ubah, Hapus).
-/// Seluruh hasil simulasi selalu berlabel **ESTIMASI**.
 class SimulationScreen extends StatefulWidget {
   final int? initialDeviceId;
 
@@ -514,7 +508,6 @@ class _SimulationScreenState extends State<SimulationScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Pilih perangkat asli dari Modul 2
         Text(
           'Pilih perangkat (Modul 2)',
           style: SavingText.body.copyWith(fontWeight: FontWeight.w600),
@@ -581,7 +574,6 @@ class _SimulationScreenState extends State<SimulationScreen> {
         ),
         const SizedBox(height: 14),
 
-        // Penggunaan saat ini
         Row(
           children: [
             const Expanded(
@@ -595,7 +587,6 @@ class _SimulationScreenState extends State<SimulationScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Kartu "Kurangi menjadi"
         SavingCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -653,7 +644,6 @@ class _SimulationScreenState extends State<SimulationScreen> {
         ),
         const SizedBox(height: 14),
 
-        // Kartu hijau hasil simulasi (wajib berlabel ESTIMASI - FR-10 & NFR-07)
         SavingCard(
           color: AppConstants.primaryLightGreen,
           borderColor: AppConstants.primaryLightGreen,

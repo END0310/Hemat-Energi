@@ -2,15 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 
-// Pastikan folder backend/uploads tersedia
 const uploadsDir = path.join(__dirname, '..', '..', 'uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-/**
- * Konfigurasi penyimpanan foto bukti meter ke folder backend/uploads (FR-03).
- */
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
     cb(null, uploadsDir);
@@ -37,7 +33,7 @@ const uploadMeterPhoto = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: 5 * 1024 * 1024, // Maksimal 5 MB
+    fileSize: 5 * 1024 * 1024,
   },
 });
 

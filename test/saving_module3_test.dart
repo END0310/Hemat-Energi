@@ -44,7 +44,6 @@ void main() {
     });
 
     test('statusTarget memicu Berisiko, Hampir Tercapai (<=3 hari), dan Tercapai sesuai NTF-03', () {
-      // 1. Proyeksi > target -> Berisiko
       expect(
         SavingCalculator.statusTarget(
           targetKonsumsi: 120.0,
@@ -56,7 +55,6 @@ void main() {
         TargetStatus.berisiko,
       );
 
-      // 2. Sisa <= 3 hari & proyeksi <= target -> Hampir Tercapai
       expect(
         SavingCalculator.statusTarget(
           targetKonsumsi: 120.0,
@@ -68,7 +66,6 @@ void main() {
         TargetStatus.hampirTercapai,
       );
 
-      // 3. Periode selesai (sisa 0 hari) & aktual <= target -> Tercapai
       expect(
         SavingCalculator.statusTarget(
           targetKonsumsi: 120.0,
@@ -80,7 +77,6 @@ void main() {
         TargetStatus.tercapai,
       );
 
-      // 4. Periode selesai & aktual > target -> Tidak Tercapai
       expect(
         SavingCalculator.statusTarget(
           targetKonsumsi: 120.0,
@@ -122,7 +118,6 @@ void main() {
 
   group('Modul 3 — FR-10 Simulasi Penghematan (Estimasi)', () {
     test('hematHarian, hematBulanan, dan estimasiBiaya sesuai rumus PRD 2.8', () {
-      // AC 500 W x 1 unit dikurangi 1 jam/hari = 0.5 kWh/hari -> 15 kWh/bulan
       final harian = SavingCalculator.hematHarian(500.0, 1.0, 1);
       expect(harian, closeTo(0.5, 0.001));
 
@@ -182,7 +177,7 @@ void main() {
         konsumsiAktual: 55.0,
         targetSampaiHariIni: 40.0,
         konsumsiHariIni: 6.0,
-        rataRataHarian: 4.0, // naik 50% (> 30%)
+        rataRataHarian: 4.0,
         punyaDataAktual: true,
         perangkat: devices,
       );
@@ -240,7 +235,7 @@ void main() {
           id: 3,
           userId: 1,
           tanggalWaktu: DateTime(2026, 12, 11, 8, 0),
-          saldoKwh: 25.0, // masuk token +20 kWh pada 8 Des -> konsumsi = 20 + 20 - 25 = 15 kWh
+          saldoKwh: 25.0,
         ),
       ];
       final tokens = [
@@ -273,13 +268,10 @@ void main() {
         tanggalAcuan: DateTime(2026, 12, 11),
       );
 
-      // Total konsumsi aktual = (30 - 20) + (20 + 20 - 25) = 10 + 15 = 25 kWh
       expect(progress.konsumsiAktual, closeTo(25.0, 0.001));
       expect(progress.hariBerjalan, 11);
       expect(progress.punyaDataAktual, isTrue);
-      // Proyeksi 25 / 11 * 31 = 70.45 kWh <= 108 kWh -> Aman
       expect(progress.status, TargetStatus.aman);
     });
   });
 }
-

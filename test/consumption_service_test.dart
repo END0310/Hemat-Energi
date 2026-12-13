@@ -19,7 +19,7 @@ void main() {
       );
 
       expect(period.tokensAdded, 0.0);
-      expect(period.consumptionKwh, 5.0); // 20 - 15 = 5 kWh
+      expect(period.consumptionKwh, 5.0);
       expect(period.isNegative, false);
       expect(period.days, closeTo(1.0, 0.01));
       expect(period.dailyRateKwh, closeTo(5.0, 0.01));
@@ -48,7 +48,7 @@ void main() {
       );
 
       expect(period.tokensAdded, 10.0);
-      expect(period.consumptionKwh, 15.0); // 20 + 10 - 15 = 15 kWh
+      expect(period.consumptionKwh, 15.0);
       expect(period.isNegative, false);
     });
 
@@ -89,7 +89,6 @@ void main() {
       final t1 = DateTime(2026, 10, 10, 8, 0);
       final t2 = DateTime(2026, 10, 11, 8, 0);
 
-      // Saldo naik padahal tidak ada token (salah input user)
       final m1 = MeterReading(id: 1, userId: 1, tanggalWaktu: t1, saldoKwh: 10.0);
       final m2 = MeterReading(id: 2, userId: 1, tanggalWaktu: t2, saldoKwh: 15.0);
 
@@ -119,7 +118,6 @@ void main() {
         allTokens: [],
       );
       expect(avg2, isNotNull);
-      // 8 kWh dalam 2 hari = 4.0 kWh/hari
       expect(avg2, closeTo(4.0, 0.05));
     });
   });

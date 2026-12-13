@@ -10,9 +10,6 @@ const {
 
 const router = express.Router();
 
-/**
- * Membaca user_id dari header Authorization JWT secara opsional bila disertakan.
- */
 function resolveOptionalUserId(req) {
   const authHeader = req.headers['authorization'];
   if (authHeader && authHeader.startsWith('Bearer ') && process.env.JWT_SECRET) {
@@ -20,17 +17,12 @@ function resolveOptionalUserId(req) {
       const decoded = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET);
       if (decoded && decoded.id) return Number(decoded.id);
     } catch (_err) {
-      // Abaikan jika token tidak tersedia / tidak valid pada mode lokal
     }
   }
   const bodyUid = Number(req.body?.user_id);
   return Number.isInteger(bodyUid) && bodyUid > 0 ? bodyUid : null;
 }
 
-/**
- * GET /api/notifications/fcm-status
- * Mengecek kesiapan Firebase Admin SDK pada server Express.
- */
 router.get('/fcm-status', (_req, res) => {
   const status = getFcmStatus();
   return res.json({
@@ -39,10 +31,6 @@ router.get('/fcm-status', (_req, res) => {
   });
 });
 
-/**
- * POST /api/notifications/register-token
- * Mendaftarkan FCM Registration Token perangkat Android ke database server.
- */
 router.post('/register-token', async (req, res) => {
   const fcmToken = (req.body.fcm_token || '').trim();
   const platform = (req.body.platform || 'android').trim();
@@ -73,11 +61,6 @@ router.post('/register-token', async (req, res) => {
   }
 });
 
-/**
- * POST /api/notifications/send-push
- * Mengirimkan Push Notification nyata melalui Firebase Cloud Messaging (FCM)
- * berdasarkan fcm_token perangkat, user_id, atau topik global.
- */
 router.post('/send-push', async (req, res) => {
   const title = (req.body.title || '').trim();
   const body = (req.body.body || '').trim();
@@ -124,11 +107,6 @@ router.post('/send-push', async (req, res) => {
   });
 });
 
-/**
- * NTF-02: POST /api/notifications/evaluate-spike
- * Mengevaluasi kenaikan konsumsi harian terhadap rata-rata baseline (ambang PRD >= 30%)
- * dan mengirim push FCM otomatis jika melampaui batas.
- */
 router.post('/evaluate-spike', async (req, res) => {
   const todayKwh = Number(req.body.today_kwh);
   const baselineKwh = Number(req.body.baseline_kwh);

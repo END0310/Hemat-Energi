@@ -14,7 +14,6 @@ function resolveServiceAccountPath() {
     return configuredPath;
   }
 
-  // Fallback otomatis bila file hasil unduhan Firebase Console belum diganti namanya
   try {
     const candidate = fs
       .readdirSync(backendRoot)
@@ -27,11 +26,6 @@ function resolveServiceAccountPath() {
   return null;
 }
 
-/**
- * Inisialisasi Firebase Admin SDK khusus untuk pengiriman Push Notification FCM
- * (100% sesuai aturan proyek: Firebase HANYA dipakai untuk kurir notifikasi FCM,
- * sedangkan seluruh data aplikasi disimpan di database MySQL).
- */
 function initFcmIfConfigured() {
   if (isFcmReady) return true;
 
@@ -155,11 +149,6 @@ async function sendPushToTopic({ topic, title, body, data = {} }) {
   }
 }
 
-/**
- * Mengirimkan Push Notification FCM ke perangkat milik userId tertentu
- * menggunakan topik `user_<userId>` (selaras dengan Modul Praktikum 3
- * firebase_messaging 17.1.0 yang memakai FID onRegistered + register()).
- */
 async function sendPushToUser({ userId, title, body, data = {} }) {
   const topicName = `user_${userId}`;
   return sendPushToTopic({

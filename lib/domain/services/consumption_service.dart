@@ -1,7 +1,6 @@
 import '../models/meter_reading.dart';
 import '../models/token_purchase.dart';
 
-/// Hasil perhitungan satu periode konsumsi antar dua catatan meter
 class ConsumptionPeriod {
   final MeterReading previousReading;
   final MeterReading currentReading;
@@ -22,19 +21,12 @@ class ConsumptionPeriod {
   });
 }
 
-/// ConsumptionService murni Dart untuk kalkulasi konsumsi aktual listrik
 class ConsumptionService {
-  /// Menghitung konsumsi satu periode antara [previous] dan [current],
-  /// dengan memperhitungkan token yang masuk di antara kedua waktu tersebut.
-  ///
-  /// Rumus PRD:
-  /// Konsumsi = Saldo awal + total kWh token masuk - Saldo akhir
   static ConsumptionPeriod calculatePeriod({
     required MeterReading previous,
     required MeterReading current,
     required List<TokenPurchase> allTokens,
   }) {
-    // Cari token dengan waktu SETELAH meter sebelumnya dan SAMPAI meter sekarang
     final tokensInPeriod = allTokens.where((token) {
       return token.tanggalWaktu.isAfter(previous.tanggalWaktu) &&
           (token.tanggalWaktu.isBefore(current.tanggalWaktu) ||
@@ -46,10 +38,8 @@ class ConsumptionService {
       (sum, token) => sum + token.kwhToken,
     );
 
-    // Rumus PRD 2.8: Saldo awal + token - Saldo akhir
     final rawConsumption = previous.saldoKwh + tokensAdded - current.saldoKwh;
 
-    // Selisih hari (minimal 0.04 hari / sekitar 1 jam agar tidak bagi nol)
     final diffMinutes = current.tanggalWaktu.difference(previous.tanggalWaktu).inMinutes;
     final days = diffMinutes <= 0 ? 0.04 : (diffMinutes / (24 * 60));
 
@@ -67,8 +57,6 @@ class ConsumptionService {
     );
   }
 
-  /// Menghitung seluruh periode berurutan dari daftar catatan meter
-  /// [readings] diurutkan secara kronologis (ASC: paling lama ke paling baru)
   static List<ConsumptionPeriod> calculateAllPeriods({
     required List<MeterReading> readings,
     required List<TokenPurchase> allTokens,
@@ -90,8 +78,6 @@ class ConsumptionService {
     return periods;
   }
 
-  /// Menghitung rata-rata konsumsi harian (baseline aktual) dari periode-periode valid
-  /// Membutuhkan minimal 2 catatan meter (1 periode valid)
   static double? calculateAverageDailyConsumption({
     required List<MeterReading> readings,
     required List<TokenPurchase> allTokens,
@@ -114,15 +100,12 @@ class ConsumptionService {
     return totalConsumption / totalDays;
   }
 
-  /// Menghitung estimasi konsumsi aktual untuk 7 hari terakhir
-  /// Mengembalikan Map tanggal -> konsumsi kWh harian
   static Map<DateTime, double> getSevenDayConsumption({
     required List<MeterReading> readings,
     required List<TokenPurchase> allTokens,
     required DateTime today,
   }) {
     final Map<DateTime, double> result = {};
-    // Inisialisasi 7 hari terakhir (h-6 sampai h-0)
     for (int i = 6; i >= 0; i--) {
       final date = DateTime(today.year, today.month, today.day).subtract(Duration(days: i));
       result[date] = 0.0;

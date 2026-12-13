@@ -1,8 +1,6 @@
 import 'package:hemat_energi/data/repositories/auth_repository.dart';
 import 'package:hemat_energi/domain/models/user.dart';
 
-/// Fake in-memory untuk [AuthRepository] agar [AuthViewModel] dapat diuji
-/// secara deterministik tanpa koneksi server Express maupun SQLite.
 class FakeAuthRepository extends AuthRepository {
   User? storedUser;
   String storedPassword;

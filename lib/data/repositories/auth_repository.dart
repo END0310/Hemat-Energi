@@ -10,9 +10,6 @@ import '../model/auth_response.dart';
 import '../services/api_client.dart';
 import 'user_repository.dart';
 
-/// Repository Autentikasi (SSOT untuk Login, Register, Sesi JWT, & Cache Profil User).
-/// Sebelumnya bernama `AuthService` di `domain/services/`; dipindah ke `data/repositories/`
-/// sesuai arsitektur Compass MVVM karena mengelola akses API & penyimpanan sesi.
 class AuthRepository {
   final UserRepository _userRepository;
   final ApiClient _apiClient;
@@ -23,7 +20,6 @@ class AuthRepository {
   })  : _userRepository = userRepository ?? UserRepository(),
         _apiClient = apiClient ?? ApiClient.instance;
 
-  /// Helper hashing lokal (dipertahankan untuk kompatibilitas unit test lokal)
   static String generateSalt([int length = 16]) {
     final random = Random.secure();
     final values = List<int>.generate(length, (_) => random.nextInt(256));
@@ -48,7 +44,6 @@ class AuthRepository {
     return result == 0;
   }
 
-  /// AUTH-01: Registrasi akun baru ke POST /api/auth/register
   Future<User> register({
     required String nama,
     required String username,
@@ -83,7 +78,6 @@ class AuthRepository {
     }
   }
 
-  /// AUTH-02: Login memakai Email ATAU Username ke POST /api/auth/login
   Future<User?> login({
     required String email,
     required String password,
@@ -124,7 +118,6 @@ class AuthRepository {
     return prefs.getInt(AppConstants.keyLoggedInUserId);
   }
 
-  /// Ambil detail User aktif dari server (/api/auth/me), atau dari cache SQLite jika sedang offline (NFR-05).
   Future<User?> getCurrentUser() async {
     final userId = await getSessionUserId();
     final token = await _apiClient.getToken();
@@ -151,7 +144,6 @@ class AuthRepository {
     }
   }
 
-  /// AUTH-04: Perbarui nama profil pengguna ke PUT /api/auth/me + sinkronkan cache SQLite
   Future<User> updateUserName({
     required int userId,
     required String nama,
@@ -171,7 +163,6 @@ class AuthRepository {
     return updated;
   }
 
-  /// AUTH-03: Hapus token JWT & sesi aktif (Logout)
   Future<void> logout() async {
     await _apiClient.clearToken();
     final prefs = await SharedPreferences.getInstance();
@@ -179,5 +170,4 @@ class AuthRepository {
   }
 }
 
-/// Alias kompatibilitas agar unit test lama yang merujuk `AuthService` tetap jalan.
 typedef AuthService = AuthRepository;

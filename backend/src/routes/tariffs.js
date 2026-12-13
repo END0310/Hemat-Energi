@@ -4,10 +4,6 @@ const authenticateToken = require('../middleware/auth');
 
 const router = express.Router();
 
-/**
- * FR-01: GET /api/tariffs
- * Mengambil seluruh daftar golongan, daya VA, dan tarif resmi PLN per kWh.
- */
 router.get('/', authenticateToken, async (_req, res, next) => {
   try {
     const [rows] = await pool.execute(

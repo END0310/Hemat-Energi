@@ -29,7 +29,6 @@ class NotificationService {
         },
       );
 
-      // Request notification permission for Android 13+
       await requestPermission();
 
       _isInitialized = true;
@@ -52,8 +51,6 @@ class NotificationService {
     return false;
   }
 
-  /// Mengevaluasi data konsumsi aktual dan mengirimkan notifikasi lokal jika konsumsi melonjak
-  /// Menggunakan batas threshold PRD (default 30%) dan baseline rata-rata harian
   Future<bool> checkAndNotifyConsumptionSpike({
     required double todayConsumption,
     required double baselineAverage,
@@ -83,7 +80,6 @@ class NotificationService {
     final today = DateTime.now();
     final dateKey = '${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}';
 
-    // Anti-duplikasi: Periksa apakah notifikasi untuk tanggal hari ini sudah pernah dikirim
     final hasNotifiedToday = await DatabaseHelper.instance.hasNotificationForDateAndType(
       datePrefix: dateKey,
       type: 'consumption_increase',
@@ -94,13 +90,11 @@ class NotificationService {
       return false;
     }
 
-    // Buat pesan notifikasi sesuai UI & UX Frame 20
     final String title = 'Konsumsi Meningkat';
     final String message =
         'Konsumsi hari ini ${percentIncrease.toStringAsFixed(0)}% lebih tinggi dari rata-rata harianmu. '
         'Periksa peralatan listrik berdaya besar.';
 
-    // Simpan ke database lokal
     final notificationItem = AppNotificationItem(
       title: title,
       message: message,
@@ -110,9 +104,8 @@ class NotificationService {
     );
     await DatabaseHelper.instance.insertNotification(notificationItem);
 
-    // Tampilkan notifikasi Android lokal
     await showLocalNotification(
-      id: 201, // ID unik untuk Modul 2
+      id: 201,
       title: title,
       body: message,
       payload: notificationItem.payload,
@@ -121,7 +114,6 @@ class NotificationService {
     return true;
   }
 
-  /// Menampilkan notifikasi lokal secara langsung di HP Android
   Future<void> showLocalNotification({
     required int id,
     required String title,

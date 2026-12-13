@@ -20,7 +20,6 @@ function formatSimulationRow(row) {
     pengurangan_jam_per_hari: jamDikurangi,
     estimasi_kwh_hemat_bulan: kwhBulan,
     estimasi_biaya_hemat: biaya,
-    // Alias agar kompatibel penuh dengan model SavingSimulation di Flutter
     jam_dikurangi: jamDikurangi,
     kwh_hemat_bulanan: kwhBulan,
     biaya_hemat: biaya,
@@ -31,11 +30,6 @@ function formatSimulationRow(row) {
   };
 }
 
-/**
- * Memastikan referensi `device_id` valid pada tabel MySQL `devices` milik user terkait
- * agar constraint `fk_sim_device` selalu terpenuhi, baik ketika Modul 2 sudah sinkron
- * ke MySQL maupun ketika perangkat Modul 2 masih berada di SQLite lokal HP pengguna.
- */
 async function resolveValidDeviceForUser(userId, body) {
   const requestedId = Number(body.device_id);
   const rawName = String(body.nama_perangkat || '').trim();
@@ -57,7 +51,6 @@ async function resolveValidDeviceForUser(userId, body) {
     return null;
   }
 
-  // Cek apakah perangkat dengan nama yang sama milik user ini sudah ada di MySQL
   const [byName] = await pool.execute(
     'SELECT id, nama FROM devices WHERE user_id = ? AND nama = ? LIMIT 1',
     [userId, rawName]
@@ -69,8 +62,6 @@ async function resolveValidDeviceForUser(userId, body) {
     };
   }
 
-  // Jika belum ada di MySQL (misal perangkat Modul 2 baru tersimpan di SQLite lokal),
-  // daftarkan cermin perangkatnya milik user ini agar FK `fk_sim_device` terjaga utuh.
   const watt = Math.max(1, Number(body.watt) || 100);
   const jumlah = Math.max(1, Math.round(Number(body.jumlah) || 1));
   const jamDikurangi = Math.max(0.1, Number(body.pengurangan_jam_per_hari ?? body.jam_dikurangi) || 1);
@@ -87,10 +78,6 @@ async function resolveValidDeviceForUser(userId, body) {
   };
 }
 
-/**
- * FR-10: GET /api/simulations
- * Mengambil seluruh daftar hasil simulasi penghematan milik pengguna yang sedang login.
- */
 router.get('/', async (req, res, next) => {
   try {
     const [rows] = await pool.execute(
@@ -112,10 +99,6 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-/**
- * FR-10: POST /api/simulations
- * Menyimpan skenario simulasi penghematan baru (semua hasil bersifat estimasi).
- */
 router.post('/', async (req, res, next) => {
   try {
     const jamDikurangi = Number(
@@ -191,10 +174,6 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-/**
- * FR-10: PUT /api/simulations/:id
- * Mengubah skenario simulasi penghematan yang sudah tersimpan.
- */
 router.put('/:id', async (req, res, next) => {
   try {
     const simId = Number(req.params.id);
@@ -288,10 +267,6 @@ router.put('/:id', async (req, res, next) => {
   }
 });
 
-/**
- * FR-10: DELETE /api/simulations/:id
- * Menghapus skenario simulasi penghematan milik pengguna yang sedang login.
- */
 router.delete('/:id', async (req, res, next) => {
   try {
     const simId = Number(req.params.id);

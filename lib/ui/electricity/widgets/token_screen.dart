@@ -57,7 +57,6 @@ class _TokenScreenState extends State<TokenScreen> {
     final filteredNominal = filteredTokens.fold<double>(0.0, (sum, t) => sum + t.nominal);
     final filteredKwh = filteredTokens.fold<double>(0.0, (sum, t) => sum + t.kwhToken);
 
-    // Argumen payload dari penekanan Push Notification FCM (Bab IV: type = 'low_balance', sisaHari = '<nilai>')
     final routeArg = ModalRoute.of(context)?.settings.arguments;
     final String? notifSisaHari =
         (routeArg is String && routeArg.trim().isNotEmpty) ? routeArg.trim() : null;
@@ -103,7 +102,6 @@ class _TokenScreenState extends State<TokenScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Banner khusus ketika layar dibuka melalui penekanan Push Notification FCM (Bab IV)
             if (notifSisaHari != null) ...[
               Container(
                 width: double.infinity,
@@ -149,7 +147,6 @@ class _TokenScreenState extends State<TokenScreen> {
               const SizedBox(height: 14),
             ],
 
-            // Card Saldo Saat Ini
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 18),
@@ -218,7 +215,6 @@ class _TokenScreenState extends State<TokenScreen> {
             ),
             const SizedBox(height: 14),
 
-            // Card Ringkasan Bulan Ini & Total Pengeluaran (FR-04)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
@@ -344,7 +340,6 @@ class _TokenScreenState extends State<TokenScreen> {
             ),
             const SizedBox(height: 24),
 
-            // Header Riwayat Pembelian + Tombol Scroll Filter Rentang Tanggal (FR-04)
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -398,7 +393,6 @@ class _TokenScreenState extends State<TokenScreen> {
               ],
             ),
 
-            // Info ringkasan hasil filter rentang tanggal jika aktif
             if (_selectedDateRange != null) ...[
               const SizedBox(height: 8),
               Container(
@@ -443,7 +437,6 @@ class _TokenScreenState extends State<TokenScreen> {
             ],
             const SizedBox(height: 12),
 
-            // Daftar Transaksi Token
             if (filteredTokens.isEmpty)
               Container(
                 width: double.infinity,

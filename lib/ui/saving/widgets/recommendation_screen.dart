@@ -13,10 +13,6 @@ import '../../electricity/view_models/electricity_view_model.dart';
 import 'saving_widgets.dart';
 import 'simulation_screen.dart';
 
-/// FR-11 — Rekomendasi Berbasis Aturan (layar "Insight penghematan" pada desain).
-///
-/// Seluruh saran dihasilkan dari aturan IF–THEN deterministik (bukan ML/AI)
-/// berdasarkan daftar perangkat asli Modul 2 dan konsumsi aktual Modul 1.
 class RecommendationScreen extends StatefulWidget {
   const RecommendationScreen({super.key});
 
@@ -76,25 +72,21 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
           )
         : null;
 
-    // Target proporsional sampai hari berjalan (untuk Aturan 2).
     final double? targetSampaiHariIni =
         (target != null && progress != null && progress.jumlahHari > 0)
             ? (target.targetKonsumsi / progress.jumlahHari) *
                 progress.hariBerjalan
             : null;
 
-    // Laju konsumsi harian terbaru & baseline rata-rata harian (untuk Aturan 3).
     final rataRataHarian = electricity.averageDailyConsumption ?? 0.0;
     final konsumsiHariIni =
         validPeriods.isNotEmpty ? validPeriods.last.dailyRateKwh : 0.0;
 
-    // ATURAN 1: perangkat dengan estimasi konsumsi terbesar dari Modul 2.
     final topInsight = RecommendationService.insightPerangkatTerbesar(
       devices,
       tarifPerKwh: electricity.tariff,
     );
 
-    // ATURAN 2 & 3: evaluasi konsumsi aktual terhadap target proporsional & rata-rata harian.
     final lainnya = RecommendationService.insightLainnya(
       namaPerangkatTerbesar: topInsight?.perangkat.name,
       konsumsiAktual: progress?.konsumsiAktual ?? 0,
@@ -131,7 +123,6 @@ class _RecommendationScreenState extends State<RecommendationScreen> {
                         ),
                         const SizedBox(height: 16),
 
-                        // Kartu kuning: Konsumsi terbesar (ATURAN 1)
                         if (topInsight != null)
                           _buildTopInsightCard(context, topInsight)
                         else

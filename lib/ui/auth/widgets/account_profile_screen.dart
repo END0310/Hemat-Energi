@@ -551,7 +551,6 @@ class AccountProfileScreen extends StatelessWidget {
   }
 }
 
-/// Dialog khusus ubah nama dengan siklus `dispose()` TextEditingController yang aman.
 class _EditNameDialog extends StatefulWidget {
   final String initialName;
 

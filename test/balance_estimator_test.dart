@@ -37,16 +37,15 @@ void main() {
 
     test('getStatus mengelompokkan status saldo secara akurat', () {
       expect(BalanceEstimator.getStatus(null), BalanceStatus.belumCukupData);
-      expect(BalanceEstimator.getStatus(0.8), BalanceStatus.kritis); // <= 1.0
-      expect(BalanceEstimator.getStatus(1.0), BalanceStatus.kritis); // <= 1.0
-      expect(BalanceEstimator.getStatus(1.5), BalanceStatus.waspada); // <= 2.0
-      expect(BalanceEstimator.getStatus(2.0), BalanceStatus.waspada); // <= 2.0
-      expect(BalanceEstimator.getStatus(2.1), BalanceStatus.aman); // > 2.0
+      expect(BalanceEstimator.getStatus(0.8), BalanceStatus.kritis);
+      expect(BalanceEstimator.getStatus(1.0), BalanceStatus.kritis);
+      expect(BalanceEstimator.getStatus(1.5), BalanceStatus.waspada);
+      expect(BalanceEstimator.getStatus(2.0), BalanceStatus.waspada);
+      expect(BalanceEstimator.getStatus(2.1), BalanceStatus.aman);
       expect(BalanceEstimator.getStatus(7.0), BalanceStatus.aman);
     });
 
     test('shouldTriggerLowBalanceNotification mematuhi syarat PRD (min 2 meter dan sisa <= 2 hari)', () {
-      // 1 catatan meter -> tidak boleh trigger meskipun sisa hari rendah
       expect(
         BalanceEstimator.shouldTriggerLowBalanceNotification(
           remainingDays: 1.0,
@@ -55,7 +54,6 @@ void main() {
         isFalse,
       );
 
-      // 2 catatan meter tapi sisa hari aman (> 2 hari) -> tidak trigger
       expect(
         BalanceEstimator.shouldTriggerLowBalanceNotification(
           remainingDays: 3.5,
@@ -64,7 +62,6 @@ void main() {
         isFalse,
       );
 
-      // 2 catatan meter dan sisa hari <= 2.0 -> trigger!
       expect(
         BalanceEstimator.shouldTriggerLowBalanceNotification(
           remainingDays: 1.8,
@@ -73,7 +70,6 @@ void main() {
         isTrue,
       );
 
-      // 3 catatan meter dan sisa hari kritis (0.5 hari) -> trigger!
       expect(
         BalanceEstimator.shouldTriggerLowBalanceNotification(
           remainingDays: 0.5,

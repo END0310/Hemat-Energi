@@ -10,7 +10,6 @@ import 'package:hemat_energi/domain/models/saving_simulation.dart';
 import 'package:hemat_energi/domain/models/saving_target.dart';
 import 'package:hemat_energi/domain/models/token_purchase.dart';
 
-/// Kumpulan Fake Repository in-memory untuk pengujian unit [ElectricityViewModel].
 class FakeElectricityProfileRepository extends ElectricityProfileRepository {
   ElectricityProfile? storedProfile;
   final Map<String, double> tariffTable;

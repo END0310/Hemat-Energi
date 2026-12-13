@@ -3,10 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../data/repositories/auth_repository.dart';
 import '../../../domain/models/user.dart';
 
-/// Alias MVVM standar Compass untuk [AuthProvider].
 typedef AuthViewModel = AuthProvider;
 
-/// ViewModel untuk autentikasi (Splash, Login, Register, Logout, Ubah Nama).
 class AuthProvider extends ChangeNotifier {
   final AuthRepository _authRepository;
 
@@ -24,7 +22,6 @@ class AuthProvider extends ChangeNotifier {
   bool get isInitialized => _isInitialized;
   bool get isLoggedIn => _currentUser != null;
 
-  /// Cek sesi login saat splash screen.
   Future<bool> checkSession() async {
     _isLoading = true;
     notifyListeners();
@@ -59,7 +56,6 @@ class AuthProvider extends ChangeNotifier {
     return usernameRegex.hasMatch(clean);
   }
 
-  /// Register 1 akun baru dengan Username unik dan Email unik yang saling terhubung.
   Future<bool> register({
     required String nama,
     required String username,
@@ -137,7 +133,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Login akun (bisa menggunakan Email ataupun Username menuju 1 akun yang sama).
   Future<bool> login({
     required String email,
     required String password,
@@ -178,7 +173,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Ubah nama profil pengguna yang sedang login (AUTH-04).
   Future<bool> updateProfileName(String newNama) async {
     if (_currentUser?.id == null) return false;
 
@@ -209,7 +203,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Logout akun.
   Future<void> logout() async {
     _isLoading = true;
     notifyListeners();
@@ -223,7 +216,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Bersihkan pesan error dan status loading.
   void clearError() {
     _errorMessage = null;
     _isLoading = false;

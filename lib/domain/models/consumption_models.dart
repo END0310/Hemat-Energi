@@ -27,7 +27,7 @@ class PeriodConsumption {
 }
 
 class DailyChartPoint {
-  final String dayLabel; // e.g., 'Sen', 'Sel'
+  final String dayLabel;
   final DateTime date;
   final double kwh;
   final bool isToday;

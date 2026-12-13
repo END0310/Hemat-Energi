@@ -79,14 +79,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Header Bar
                 _DashboardHeader(
                   firstName: user?.nama.split(' ').first ?? 'Pengguna',
                   initialLetter: initialLetter,
                 ),
                 const SizedBox(height: 18),
 
-                // Prompt jika profil listrik belum diatur
                 if (profile == null) ...[
                   _SetupProfilePrompt(
                     onTapSetup: () =>
@@ -95,7 +93,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   const SizedBox(height: 14),
                 ],
 
-                // 2. Kartu Saldo Hijau (DB-01)
                 BalanceSummaryCard(
                   latestReading: electricity.latestMeterReading,
                   profile: profile,
@@ -104,7 +101,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // 3. Tombol Aksi Cepat: Tambah Token & Catat Meter
                 Row(
                   children: [
                     Expanded(
@@ -142,7 +138,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // 4. Kartu Stats: Rata-rata Harian & Target Hemat Aktif
                 _DailyAndTargetStatsCard(
                   avgDaily: avgDaily,
                   electricity: electricity,
@@ -150,7 +145,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // 4b. Ringkasan Keuangan & Pengeluaran Listrik (DB-01)
                 FinancialSummaryCard(
                   monthlyNominal: monthlyNominal,
                   monthlyKwh: monthlyKwh,
@@ -161,7 +155,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 18),
 
-                // 5. Visualisasi 1: Konsumsi 7 Hari (DB-02 #1)
                 _SectionHeader(
                   title: 'Konsumsi 7 hari (aktual)',
                   actionLabel: 'Lihat detail',
@@ -180,7 +173,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 18),
 
-                // 6. Visualisasi 2: Pemakaian Aktual vs Target Penghematan (DB-02 #2)
                 _SectionHeader(
                   title: 'Aktual vs target hemat',
                   actionLabel: 'Atur target',
@@ -195,7 +187,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 18),
 
-                // 7. Visualisasi 3: Estimasi Konsumsi Perangkat (DB-02 #3 & FR-08)
                 _SectionHeader(
                   title: 'Estimasi konsumsi perangkat',
                   actionLabel: 'Kelola',
@@ -209,7 +200,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // 8. Kartu Peluang Hemat Dinamis (DB-01)
                 SavingOpportunityCard(
                   topConsumingDevice: electricity.topConsumingDevice,
                   potentialMonthlySavingKwh:

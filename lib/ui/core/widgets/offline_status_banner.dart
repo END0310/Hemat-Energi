@@ -6,11 +6,9 @@ import '../../../data/services/api_client.dart';
 import '../../auth/view_models/auth_view_model.dart';
 import '../../electricity/view_models/electricity_view_model.dart';
 
-/// Indikator ramah pengguna ketika perangkat sedang tanpa koneksi internet (NFR-05).
 class OfflineStatusBanner extends StatefulWidget {
   const OfflineStatusBanner({super.key});
 
-  /// Mencegah perubahan data saat offline dengan pesan singkat yang ramah pengguna.
   static bool ensureOnlineForWrite(BuildContext context) {
     if (!ApiClient.instance.isOffline.value) {
       return true;

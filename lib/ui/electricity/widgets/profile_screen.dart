@@ -82,7 +82,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Card Banner Profil
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
@@ -136,7 +135,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Rincian Detail Profil Listrik
             Container(
               decoration: BoxDecoration(
                 color: Colors.white,
@@ -189,7 +187,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
             const SizedBox(height: 16),
 
-            // Info Box Tarif Otomatis PLN
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -218,7 +215,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 28),
 
-            // Kelola Listrik Section
             const Text(
               'Kelola listrik',
               style: TextStyle(
@@ -230,7 +226,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 12),
 
-            // Shortcut Token Listrik
             _buildNavCard(
               icon: Icons.confirmation_number_outlined,
               title: 'Token listrik',
@@ -243,7 +238,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 10),
 
-            // Shortcut Catatan Meter
             _buildNavCard(
               icon: Icons.speed_outlined,
               title: 'Catatan meter',
@@ -571,7 +565,6 @@ class _EditProfileFormState extends State<_EditProfileForm> {
               ),
             )
           else ...[
-            // Dropdown Kategori
             const Text(
               'Kategori / Golongan Tarif',
               style: TextStyle(
@@ -593,7 +586,6 @@ class _EditProfileFormState extends State<_EditProfileForm> {
             ),
             const SizedBox(height: 16),
 
-            // Dropdown Daya
             const Text(
               'Daya Terpasang (VA)',
               style: TextStyle(
@@ -618,7 +610,6 @@ class _EditProfileFormState extends State<_EditProfileForm> {
             ),
             const SizedBox(height: 16),
 
-            // Tarif Read-Only
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -652,7 +643,6 @@ class _EditProfileFormState extends State<_EditProfileForm> {
             ),
             const SizedBox(height: 24),
 
-            // Tombol Simpan
             SizedBox(
               width: double.infinity,
               height: 44,

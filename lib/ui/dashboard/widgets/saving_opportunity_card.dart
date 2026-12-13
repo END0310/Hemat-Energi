@@ -4,7 +4,6 @@ import '../../../config/app_constants.dart';
 import '../../../domain/models/device.dart';
 import '../../../utils/formatters.dart';
 
-/// Kartu peluang penghematan dinamis di bagian bawah Dashboard (DB-01).
 class SavingOpportunityCard extends StatelessWidget {
   final Device? topConsumingDevice;
   final double? potentialMonthlySavingKwh;

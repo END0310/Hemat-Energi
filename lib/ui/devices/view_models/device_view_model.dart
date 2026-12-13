@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../data/repositories/device_repository.dart';
 import '../../../domain/models/device.dart';
 
-/// ViewModel MVVM untuk fitur Perangkat Elektronik Modul 2 (FR-05, FR-06, FR-08).
-/// Memisahkan state daftar perangkat dan operasi CRUD dari Widget.
 class DeviceViewModel extends ChangeNotifier {
   final DeviceRepository _deviceRepo;
 

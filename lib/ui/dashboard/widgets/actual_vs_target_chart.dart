@@ -7,7 +7,6 @@ import '../../../domain/models/saving_target.dart';
 import '../../../domain/services/saving_calculator.dart';
 import '../../../utils/formatters.dart';
 
-/// Visualisasi 2 (DB-02): Perbandingan pemakaian aktual vs target penghematan.
 class ActualVsTargetChart extends StatelessWidget {
   final SavingTarget? target;
   final double actualKwh;

@@ -50,7 +50,6 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
 
       if (evaluateSpikeNotification && periods.isNotEmpty) {
         final latestPeriod = periods.last;
-        // Gunakan baseline dari periode-periode sebelumnya bila tersedia, atau rata-rata keseluruhan
         final priorPeriods = periods.length > 1
             ? periods.sublist(0, periods.length - 1)
             : periods;

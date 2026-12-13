@@ -13,7 +13,6 @@ class MeterReading {
     this.fotoPath,
   });
 
-  // Getter kompatibilitas untuk kalkulator & layar Modul 2
   DateTime get readingDate => tanggalWaktu;
   double get kwhMeter => saldoKwh;
   String? get photoPath => fotoPath;

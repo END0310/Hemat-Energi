@@ -1,18 +1,9 @@
 import '../models/device.dart';
 import 'saving_calculator.dart';
 
-/// FR-11 — Rekomendasi Berbasis Aturan (rule-based, IF–THEN manual).
-/// Bukan ML / AI / model prediksi.
-///
-/// Membaca daftar perangkat asli dari Modul 2 ([Device]) dan data konsumsi
-/// aktual serta tarif dari Modul 1.
 class RecommendationService {
-  /// Ambang kenaikan konsumsi harian (30%), selaras dengan NTF-02 & PRD 2.1.
   static const double ambangKenaikan = 0.30;
 
-  /// ATURAN 1
-  /// IF perangkat X = estimasi konsumsi terbesar
-  /// THEN sarankan mengurangi durasi pemakaian X (maksimal 1 jam/hari)
   static TopDeviceInsight? insightPerangkatTerbesar(
     List<Device> perangkat, {
     double? tarifPerKwh,
@@ -20,7 +11,6 @@ class RecommendationService {
     final aktif = perangkat.where((d) => d.dailyHours > 0 && d.powerWatt > 0).toList();
     if (aktif.isEmpty) return null;
 
-    // Cari perangkat dengan ESTIMASI konsumsi bulanan terbesar.
     var terbesar = aktif.first;
     double totalBulanan = 0;
     for (final d in aktif) {
@@ -31,7 +21,6 @@ class RecommendationService {
       }
     }
 
-    // Saran: kurangi 1 jam per hari (atau separuh durasi jika pemakaian < 1 jam/hari).
     final jamDikurangi =
         terbesar.dailyHours >= 1.0 ? 1.0 : (terbesar.dailyHours * 0.5);
     final hematBulanan = SavingCalculator.hematBulanan(
@@ -57,11 +46,6 @@ class RecommendationService {
     );
   }
 
-  /// Menjalankan ATURAN 2, ATURAN 3, serta aturan praktis berbasis daftar
-  /// perangkat nyata milik pengguna.
-  ///
-  /// [targetSampaiHariIni] = target proporsional sampai hari berjalan
-  /// (`target bulanan / jumlah hari x hari berjalan`). Null jika belum ada target.
   static List<Recommendation> insightLainnya({
     required String? namaPerangkatTerbesar,
     required double konsumsiAktual,
@@ -73,9 +57,6 @@ class RecommendationService {
   }) {
     final hasil = <Recommendation>[];
 
-    // ATURAN 2 (PRD FR-11.2)
-    // IF konsumsi aktual berjalan > target proporsional
-    // THEN sarankan memeriksa perangkat dengan estimasi terbesar
     if (punyaDataAktual &&
         targetSampaiHariIni != null &&
         targetSampaiHariIni > 0 &&
@@ -103,9 +84,6 @@ class RecommendationService {
       );
     }
 
-    // ATURAN 3 (PRD FR-11.3)
-    // IF konsumsi harian > rata-rata x (1 + 30%)
-    // THEN tampilkan peringatan konsumsi meningkat
     if (punyaDataAktual &&
         rataRataHarian > 0 &&
         konsumsiHariIni > rataRataHarian * (1 + ambangKenaikan)) {
@@ -120,7 +98,6 @@ class RecommendationService {
       );
     }
 
-    // Aturan tambahan berbasis keberadaan perangkat nyata di Modul 2 (IF–THEN deterministik)
     final lowerNames = perangkat.map((d) => d.name.toLowerCase()).toList();
     if (lowerNames.any((n) => n.contains('ac'))) {
       hasil.add(
@@ -157,15 +134,14 @@ class RecommendationService {
   }
 }
 
-/// Hasil ATURAN 1 (semua angka adalah ESTIMASI).
 class TopDeviceInsight {
   final Device perangkat;
   final double estimasiKwhBulanan;
-  final double persenDariTotal; // % dari total estimasi semua perangkat
-  final double jamDikurangi; // pengurangan jam yang disarankan (jam/hari)
-  final double jamSaran; // durasi baru yang disarankan (jam/hari)
-  final double hematBulanan; // estimasi kWh hemat per bulan
-  final double? estimasiBiayaHemat; // estimasi Rp hemat per bulan
+  final double persenDariTotal;
+  final double jamDikurangi;
+  final double jamSaran;
+  final double hematBulanan;
+  final double? estimasiBiayaHemat;
 
   TopDeviceInsight({
     required this.perangkat,

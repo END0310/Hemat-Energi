@@ -31,7 +31,6 @@ void main() {
           allTokens: [],
         );
 
-        // 20.0 - 15.5 = 4.5 kWh
         expect(result.actualKwh, 4.5);
         expect(result.tokensInPeriod.isEmpty, true);
         expect(result.isNegative, false);
@@ -70,7 +69,6 @@ void main() {
           allTokens: [token],
         );
 
-        // 20.0 + 10.0 - 15.0 = 15.0 kWh
         expect(result.actualKwh, 15.0);
         expect(result.tokensInPeriod.length, 1);
         expect(result.totalKwhTokensInPeriod, 10.0);
@@ -102,7 +100,6 @@ void main() {
           allTokens: [],
         );
 
-        // 10.0 - 18.0 = -8.0 kWh
         expect(result.actualKwh, -8.0);
         expect(result.isNegative, true);
       },

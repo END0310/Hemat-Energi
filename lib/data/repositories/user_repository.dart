@@ -2,14 +2,12 @@ import 'package:sqflite/sqflite.dart';
 import '../../domain/models/user.dart';
 import '../services/database_helper.dart';
 
-/// Repository untuk operasi tabel 'users' di SQLite
 class UserRepository {
   final DatabaseHelper _dbHelper;
 
   UserRepository({DatabaseHelper? dbHelper})
       : _dbHelper = dbHelper ?? DatabaseHelper.instance;
 
-  /// Tambah user baru ke database
   Future<int> insertUser(User user) async {
     try {
       final db = await _dbHelper.database;
@@ -19,7 +17,6 @@ class UserRepository {
     }
   }
 
-  /// Ambil user berdasarkan email unik (lowercase)
   Future<User?> getUserByEmail(String email) async {
     try {
       final db = await _dbHelper.database;
@@ -39,7 +36,6 @@ class UserRepository {
     }
   }
 
-  /// Ambil user berdasarkan username unik (lowercase)
   Future<User?> getUserByUsername(String username) async {
     try {
       final db = await _dbHelper.database;
@@ -59,7 +55,6 @@ class UserRepository {
     }
   }
 
-  /// Ambil 1 akun yang sama baik ketika pengguna mengetik Email maupun Username saat Login
   Future<User?> getUserByEmailOrUsername(String identifier) async {
     try {
       final db = await _dbHelper.database;
@@ -80,7 +75,6 @@ class UserRepository {
     }
   }
 
-  /// Ambil user berdasarkan ID
   Future<User?> getUserById(int id) async {
     try {
       final db = await _dbHelper.database;
@@ -100,8 +94,6 @@ class UserRepository {
     }
   }
 
-  /// Simpan / sinkronkan data user dari server MySQL ke dalam cache SQLite lokal
-  /// tanpa bentrok constraint UNIQUE pada id, email, ataupun username.
   Future<void> cacheServerUser(User user) async {
     final db = await _dbHelper.database;
     await db.transaction((txn) async {
@@ -122,7 +114,6 @@ class UserRepository {
     });
   }
 
-  /// Ubah nama profil pengguna berdasarkan ID (AUTH-04)
   Future<int> updateUserName(int id, String nama) async {
     try {
       final db = await _dbHelper.database;

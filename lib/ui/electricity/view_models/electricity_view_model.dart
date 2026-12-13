@@ -17,11 +17,8 @@ import '../../../domain/services/balance_estimator.dart';
 import '../../../domain/services/consumption_service.dart';
 import '../../../domain/services/saving_calculator.dart';
 
-/// Alias MVVM standar Compass untuk [ElectricityProvider].
 typedef ElectricityViewModel = ElectricityProvider;
 
-/// ViewModel utama untuk Modul 1 (Profil Listrik, Token, Meter, Riwayat, & Ringkasan Dashboard).
-/// Menerima seluruh repository via constructor injection agar 100% testable tanpa akses SQLite langsung.
 class ElectricityProvider extends ChangeNotifier {
   final ElectricityProfileRepository _profileRepo;
   final TokenPurchaseRepository _tokenRepo;
@@ -52,7 +49,6 @@ class ElectricityProvider extends ChangeNotifier {
   Map<DateTime, double> _sevenDayConsumption = {};
   double? _periodComparisonPercent;
 
-  // Data ringkasan lintas modul untuk Dashboard (DB-01, DB-02) & Riwayat (RW-01)
   List<Device> _devices = [];
   List<SavingTarget> _savingTargets = [];
   SavingTarget? _activeSavingTarget;
@@ -97,8 +93,6 @@ class ElectricityProvider extends ChangeNotifier {
   double get totalEstimatedMonthlyDeviceKwh =>
       _devices.fold<double>(0.0, (sum, d) => sum + (d.dailyKwh * 30.0));
 
-  /// Estimasi biaya listrik bulanan (Rp) dari konsumsi harian aktual × 30 × tarif
-  /// (atau dari total estimasi perangkat bila catatan meter belum mencukupi).
   double? get estimatedMonthlyCostRp {
     if (_tariff == null) return null;
     if (_averageDailyConsumption != null && _averageDailyConsumption! > 0) {
@@ -116,7 +110,6 @@ class ElectricityProvider extends ChangeNotifier {
   double get actualConsumptionInTargetPeriod => _actualConsumptionInTargetPeriod;
   TargetStatus get activeTargetStatus => _activeTargetStatus;
 
-  /// Estimasi potensi penghematan bulanan (kWh) jika perangkat terboros dikurangi 1 jam/hari.
   double? get potentialMonthlySavingKwh {
     final top = topConsumingDevice;
     if (top == null || top.dailyHours <= 0) return null;
@@ -133,14 +126,12 @@ class ElectricityProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  /// Memuat semua data Modul 1 dan ringkasan lintas modul untuk [userId].
   Future<void> loadAllData(int userId) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      // 1. Muat profil listrik
       _profile = await _profileRepo.getProfile(userId);
       if (_profile != null) {
         _tariff =
@@ -149,25 +140,19 @@ class ElectricityProvider extends ChangeNotifier {
         _tariff = null;
       }
 
-      // 2. Muat transaksi token (DESC)
       _tokenPurchases = await _tokenRepo.getTokenPurchases(userId);
 
-      // 3. Muat ringkasan token bulan ini & total keseluruhan pengeluaran (FR-04)
       _monthlyTokenSummary =
           await _tokenRepo.getMonthlySummary(userId, DateTime.now());
       _allTimeTokenSummary = await _tokenRepo.getAllTimeSummary(userId);
 
-      // 4. Muat catatan meter (DESC untuk tampilan riwayat)
       _meterReadings =
           await _meterRepo.getMeterReadings(userId, ascending: false);
 
-      // 5. Muat perangkat (Modul 2) & target/simulasi penghematan (Modul 3)
       await _loadCrossModuleDataInternal(userId);
 
-      // 6. Hitung rumus konsumsi dan estimasi
       _recalculateMetrics();
 
-      // 7. Evaluasi notifikasi saldo token rendah (NTF-01) & target penghematan (NTF-03)
       if (enableNotifications) {
         await LowBalanceNotificationService.instance.checkAndNotify(
           userId: userId,
@@ -194,7 +179,6 @@ class ElectricityProvider extends ChangeNotifier {
     }
   }
 
-  /// Menjalankan kalkulasi ulang seluruh metrik konsumsi dan estimasi.
   void _recalculateMetrics() {
     final chronologicalReadings =
         List<MeterReading>.from(_meterReadings.reversed);
@@ -224,7 +208,6 @@ class ElectricityProvider extends ChangeNotifier {
       today: DateTime.now(),
     );
 
-    // Perbandingan laju konsumsi harian periode terakhir terhadap periode sebelumnya (DB-01)
     final validPeriods =
         _consumptionPeriods.where((p) => !p.isNegative).toList();
     if (validPeriods.length >= 2) {
@@ -315,7 +298,6 @@ class ElectricityProvider extends ChangeNotifier {
     );
   }
 
-  /// Menyegarkan data perangkat (Modul 2) dan target/simulasi (Modul 3) saat berpindah tab.
   Future<void> refreshCrossModuleData(int userId) async {
     await _loadCrossModuleDataInternal(userId);
     _recalculateTargetMetrics();
@@ -331,8 +313,6 @@ class ElectricityProvider extends ChangeNotifier {
       );
     }
   }
-
-  // ===================== OPERASI PROFIL LISTRIK =====================
 
   Future<List<String>> getCategories() async {
     return await _profileRepo.getCategories();
@@ -388,7 +368,6 @@ class ElectricityProvider extends ChangeNotifier {
     }
   }
 
-  /// Hapus / reset profil listrik milik pengguna (FR-01 Delete).
   Future<bool> deleteProfile(int userId) async {
     _isLoading = true;
     _errorMessage = null;
@@ -408,8 +387,6 @@ class ElectricityProvider extends ChangeNotifier {
       return false;
     }
   }
-
-  // ===================== OPERASI PEMBELIAN TOKEN =====================
 
   Future<bool> addTokenPurchase({
     required int userId,
@@ -483,9 +460,6 @@ class ElectricityProvider extends ChangeNotifier {
     }
   }
 
-  // ===================== OPERASI CATATAN METER =====================
-
-  /// Mengecek apakah input catatan meter baru berpotensi menghasilkan konsumsi negatif.
   bool checkWillResultInNegativeConsumption({
     required double newSaldoKwh,
     required DateTime newTanggalWaktu,
@@ -497,7 +471,7 @@ class ElectricityProvider extends ChangeNotifier {
         .toList();
     if (prevList.isEmpty) return false;
 
-    final prev = prevList.first; // _meterReadings terurut DESC
+    final prev = prevList.first;
 
     final tokens = _tokenPurchases.where((t) {
       return t.tanggalWaktu.isAfter(prev.tanggalWaktu) &&

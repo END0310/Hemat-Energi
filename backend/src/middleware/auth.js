@@ -1,10 +1,5 @@
 const jwt = require('jsonwebtoken');
 
-/**
- * Middleware Autentikasi JWT (NFR-02 & Lampiran C).
- * Membaca header "Authorization: Bearer <token>", memverifikasi tanda tangan token,
- * lalu menyimpan identitas pengguna ke `req.user` agar setiap query difilter per akun.
- */
 function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   if (!authHeader || !authHeader.startsWith('Bearer ')) {

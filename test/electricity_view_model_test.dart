@@ -47,7 +47,7 @@ void main() {
             id: 2,
             userId: 1,
             tanggalWaktu: now,
-            saldoKwh: 30.0, // Konsumsi = 20 + 30 - 30 = 20 kWh / 4 hari = 5 kWh/hari
+            saldoKwh: 30.0,
           ),
         ],
       );
@@ -88,10 +88,8 @@ void main() {
       expect(vm.errorMessage, isNull);
       expect(vm.tariff, 1444.70);
       expect(vm.averageDailyConsumption, closeTo(5.0, 0.01));
-      // Sisa hari = 30.0 / 5.0 = 6.0 hari -> BalanceStatus.aman
       expect(vm.remainingDays, closeTo(6.0, 0.01));
       expect(vm.balanceStatus, BalanceStatus.aman);
-      // Perangkat diurutkan dari konsumsi tertinggi
       expect(vm.topConsumingDevice?.name, 'AC Kamar');
     });
 

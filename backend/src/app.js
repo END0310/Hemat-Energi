@@ -19,15 +19,12 @@ const simulationRoutes = require('./routes/simulations');
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 
-// Middleware global
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Layani file foto bukti meter secara statis melalui URL /uploads/<nama_file>
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
-// Endpoint pengecekan status server & koneksi MySQL
 app.get('/api/health', async (_req, res) => {
   try {
     await pool.query('SELECT 1');
@@ -47,7 +44,6 @@ app.get('/api/health', async (_req, res) => {
   }
 });
 
-// Registrasi seluruh endpoint sesuai Lampiran C PRD v3.1
 app.use('/api/auth', authRoutes);
 app.use('/api/tariffs', tariffRoutes);
 app.use('/api/profile', profileRoutes);
@@ -58,7 +54,6 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/targets', targetRoutes);
 app.use('/api/simulations', simulationRoutes);
 
-// Handler jika alamat URL endpoint tidak ditemukan (404)
 app.use((req, res) => {
   return res.status(404).json({
     success: false,
@@ -66,7 +61,6 @@ app.use((req, res) => {
   });
 });
 
-// Error handler terpusat agar format respons JSON selalu konsisten (NFR-09)
 app.use((err, _req, res, _next) => {
   if (err instanceof multer.MulterError) {
     const msg =

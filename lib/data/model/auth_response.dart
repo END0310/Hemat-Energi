@@ -1,6 +1,5 @@
 import '../../domain/models/user.dart';
 
-/// DTO respons REST API untuk endpoint `POST /api/auth/login` dan `POST /api/auth/register`.
 class AuthResponse {
   final String token;
   final User user;

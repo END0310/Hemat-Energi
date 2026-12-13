@@ -14,9 +14,6 @@ import 'evaluation_screen.dart';
 import 'saving_widgets.dart';
 import 'target_form_screen.dart';
 
-/// FR-09 — Layar Target Penghematan (Layar 14 pada desain).
-/// Mendukung CRUD penuh ke REST API `/api/targets` + cache SQLite:
-/// Buat, Lihat (beserta daftar seluruh target), Ubah, dan Hapus target.
 class TargetScreen extends StatefulWidget {
   const TargetScreen({super.key});
 
@@ -63,7 +60,6 @@ class _TargetScreenState extends State<TargetScreen> {
       if (!mounted) return;
       await context.read<ElectricityProvider>().refreshCrossModuleData(userId);
     } catch (_) {
-      // Gunakan cache terakhir bila gagal memuat
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -310,7 +306,6 @@ class _TargetScreenState extends State<TargetScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(16),
       children: [
-        // Kartu hijau utama: Target konsumsi periode
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
@@ -392,7 +387,6 @@ class _TargetScreenState extends State<TargetScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Dua kartu berdampingan: Konsumsi aktual saat ini & Sisa target
         Row(
           children: [
             Expanded(
@@ -440,7 +434,6 @@ class _TargetScreenState extends State<TargetScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Kartu Batas harian + Target mingguan (FR-09)
         SavingCard(
           child: Row(
             children: [
@@ -475,7 +468,6 @@ class _TargetScreenState extends State<TargetScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Banner status target
         StatusBanner.fromStatus(
           p.status,
           customSubtitle: !p.punyaDataAktual
@@ -485,7 +477,6 @@ class _TargetScreenState extends State<TargetScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Pintasan Evaluasi Penghematan & Cek Notifikasi FCM
         Row(
           children: [
             Expanded(
@@ -514,7 +505,6 @@ class _TargetScreenState extends State<TargetScreen> {
         ),
         const SizedBox(height: 20),
 
-        // Grafik perbandingan sederhana: Actual vs Target
         const Text('Actual vs Target', style: SavingText.subheading),
         const SizedBox(height: 10),
         SavingCard(
@@ -595,7 +585,6 @@ class _TargetScreenState extends State<TargetScreen> {
 
         const SizedBox(height: 12),
 
-        // Tombol hapus target (untuk melengkapi CRUD FR-09)
         ValueListenableBuilder<bool>(
           valueListenable: ApiClient.instance.isOffline,
           builder: (context, offline, _) {

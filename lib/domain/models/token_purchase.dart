@@ -2,8 +2,8 @@ class TokenPurchase {
   final int? id;
   final int userId;
   final DateTime tanggalWaktu;
-  final double nominal; // Rp
-  final double kwhToken; // kWh yang diterima sesuai struk
+  final double nominal;
+  final double kwhToken;
 
   const TokenPurchase({
     this.id,
@@ -13,7 +13,6 @@ class TokenPurchase {
     required this.kwhToken,
   });
 
-  // Getter kompatibilitas untuk kalkulator & layar Modul 2
   DateTime get purchaseDate => tanggalWaktu;
   double get amountRp => nominal;
 

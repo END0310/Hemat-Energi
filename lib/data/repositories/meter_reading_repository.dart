@@ -4,8 +4,6 @@ import '../../domain/models/meter_reading.dart';
 import '../services/api_client.dart';
 import '../services/database_helper.dart';
 
-/// Repository untuk Pencatatan Saldo Meter (/api/meter-readings) dengan dukungan
-/// unggah foto bukti `multipart/form-data` ke server Express + cache SQLite lokal.
 class MeterReadingRepository {
   final DatabaseHelper _dbHelper;
   final ApiClient _apiClient;
@@ -37,8 +35,6 @@ class MeterReadingRepository {
     });
   }
 
-  /// FR-03: Tambah catatan saldo meter baru ke POST /api/meter-readings (multipart foto opsional)
-  /// serta simpan hasilnya ke cache SQLite.
   Future<int> insertMeterReading(MeterReading reading) async {
     final data = await _apiClient.sendMultipart(
       'POST',
@@ -61,8 +57,6 @@ class MeterReadingRepository {
     return saved.id ?? 1;
   }
 
-  /// FR-03: Perbarui catatan saldo meter melalui PUT /api/meter-readings/:id
-  /// (mendukung ganti foto baru, pertahankan foto server lama, atau hapus foto).
   Future<int> updateMeterReading(MeterReading reading) async {
     final fields = <String, String>{
       'tanggal': reading.tanggalWaktu.toIso8601String(),
@@ -94,7 +88,6 @@ class MeterReadingRepository {
     );
   }
 
-  /// FR-03: Hapus catatan saldo meter melalui DELETE /api/meter-readings/:id + hapus dari cache SQLite.
   Future<int> deleteMeterReading(int id, int userId) async {
     await _apiClient.delete('/meter-readings/$id');
     final db = await _dbHelper.database;
@@ -105,8 +98,6 @@ class MeterReadingRepository {
     );
   }
 
-  /// FR-03: Ambil semua catatan meter milik user dari GET /api/meter-readings (+ sinkronkan cache SQLite),
-  /// atau baca dari cache SQLite saat offline.
   Future<List<MeterReading>> getMeterReadings(
     int userId, {
     bool ascending = false,
@@ -146,7 +137,6 @@ class MeterReadingRepository {
     return results.map((e) => MeterReading.fromMap(e)).toList();
   }
 
-  /// Ambil catatan meter terbaru milik user
   Future<MeterReading?> getLatestMeterReading(int userId) async {
     final readings = await getMeterReadings(userId, ascending: false);
     if (readings.isNotEmpty) {

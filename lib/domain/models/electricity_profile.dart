@@ -2,8 +2,8 @@ class ElectricityProfile {
   final int? id;
   final int userId;
   final String kategori;
-  final int daya; // e.g. 900, 1300, 2200, 3500, 5500, 6600
-  final String jenisListrik; // Selalu 'Prabayar/Token'
+  final int daya;
+  final String jenisListrik;
   final double? saldoAwalKwh;
   final double? tarifPerKwh;
 
@@ -17,7 +17,6 @@ class ElectricityProfile {
     this.tarifPerKwh,
   });
 
-  // Getter kompatibilitas untuk layar Modul 2
   String get category => kategori;
   int get powerVa => daya;
   String get connectionType => jenisListrik;

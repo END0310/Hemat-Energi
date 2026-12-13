@@ -11,7 +11,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config/app_constants.dart';
 
-/// Exception terstruktur untuk seluruh komunikasi REST API Hemat Energi.
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -29,9 +28,6 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Data Service HTTP terpusat untuk seluruh modul (Auth, Modul 1, Modul 2, Modul 3).
-/// Menggunakan satu instance `http.Client` yang dapat dipakai ulang (*keep-alive*),
-/// disuntikkan saat Unit Test (`MockClient`), dan ditutup lewat `close()`.
 class ApiClient {
   ApiClient({
     http.Client? httpClient,
@@ -47,7 +43,6 @@ class ApiClient {
   final http.Client _httpClient;
   final FlutterSecureStorage _secureStorage;
 
-  /// Bernilai `true` apabila koneksi internet / layanan sedang tidak terjangkau.
   final ValueNotifier<bool> isOffline = ValueNotifier<bool>(false);
 
   String? _cachedJwtToken;
@@ -67,7 +62,6 @@ class ApiClient {
 
   String get apiBaseUrl => '$serverOrigin/api';
 
-  /// Mengubah path relatif foto dari server (misal `/uploads/meter_1.jpg`) menjadi URL penuh.
   String resolveMediaUrl(String rawPath) {
     final trimmed = rawPath.trim();
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
@@ -87,7 +81,6 @@ class ApiClient {
         clean.startsWith('https://');
   }
 
-  /// Memuat token JWT tersimpan saat aplikasi menyala dan mencetak info teknis ke terminal saja.
   Future<void> init() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -115,8 +108,6 @@ class ApiClient {
     }
     return clean;
   }
-
-  // ===================== MANAJEMEN TOKEN JWT =====================
 
   Future<String?> getToken() async {
     if (_cachedJwtToken != null && _cachedJwtToken!.isNotEmpty) {
@@ -162,8 +153,6 @@ class ApiClient {
     await prefs.remove(AppConstants.keyFallbackJwtToken);
   }
 
-  // ===================== PENGECEKAN KONEKSI SERVER =====================
-
   void _markOnline() {
     _lastOfflineTimestamp = null;
     if (isOffline.value) {
@@ -184,7 +173,6 @@ class ApiClient {
         const Duration(seconds: 3);
   }
 
-  /// Mengecek apakah server Express + MySQL saat ini dapat dihubungi (`/api/health`).
   Future<bool> checkServerHealth() async {
     _lastOfflineTimestamp = null;
     try {
@@ -203,8 +191,6 @@ class ApiClient {
       return false;
     }
   }
-
-  // ===================== METODE HTTP UTAMA =====================
 
   Uri _buildUri(String path, [Map<String, String>? queryParameters]) {
     final cleanPath = path.startsWith('/') ? path : '/$path';
@@ -367,7 +353,6 @@ class ApiClient {
     }
   }
 
-  /// Mengirimkan request `multipart/form-data` (untuk unggah foto bukti meteran ke `/api/meter-readings`).
   Future<dynamic> sendMultipart(
     String method,
     String path, {
@@ -416,7 +401,6 @@ class ApiClient {
     }
   }
 
-  /// Menutup koneksi HTTP client ketika instance tidak lagi digunakan.
   void close() {
     _httpClient.close();
   }

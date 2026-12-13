@@ -23,7 +23,6 @@ import 'ui/devices/view_models/device_view_model.dart';
 import 'ui/electricity/view_models/electricity_view_model.dart';
 import 'ui/notifications/view_models/notification_view_model.dart';
 
-/// Kunci navigator global untuk berpindah layar saat notifikasi FCM ditekan (Bab 3.7).
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 final FcmNotificationService fcmNotificationService =
@@ -32,16 +31,10 @@ final FcmNotificationService fcmNotificationService =
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Inisialisasi locale bahasa Indonesia untuk format tanggal DateFormat ('id_ID')
   await initializeDateFormatting('id_ID', null);
 
-  // Muat konfigurasi base URL server & token JWT tersimpan
   await ApiClient.instance.init();
 
-  // Multiplatform SQLite configuration:
-  // 1. Web: Menggunakan sqflite_common_ffi_web (IndexedDB/Wasm)
-  // 2. Desktop (Windows/Linux/macOS): Menggunakan FFI
-  // 3. Mobile (Android/iOS): sqflite berjalan secara native bawaan OS
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWeb;
   } else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
@@ -49,7 +42,6 @@ Future<void> main() async {
     databaseFactory = databaseFactoryFfi;
   }
 
-  // Inisialisasi Firebase & FCM pada Android sesuai Modul Praktikum 3 (Bab 3.7 & Bab 3.13)
   if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
@@ -60,7 +52,6 @@ Future<void> main() async {
 
   runApp(const HematEnergiApp());
 
-  // Inisialisasi izin notifikasi lokal Modul 2 & Modul 3 secara non-blocking
   NotificationService.instance.initialize().catchError((_) {});
   SavingNotificationService.instance.init().catchError((_) {});
 }

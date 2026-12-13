@@ -15,8 +15,6 @@ import '../../domain/models/electricity_profile.dart';
 import '../../domain/models/meter_reading.dart';
 import '../../domain/models/token_purchase.dart';
 
-/// DatabaseHelper mengelola inisialisasi SQLite, relasi tabel Modul 1, 2, dan 3,
-/// serta seed data awal PLN dan perangkat.
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._init();
   static Database? _database;
@@ -32,7 +30,6 @@ class DatabaseHelper {
   }
 
   Future<Database> _initDB(String filePath) async {
-    // Inisialisasi driver SQLite berdasarkan platform yang sedang berjalan
     if (kIsWeb) {
       databaseFactory = databaseFactoryFfiWeb;
     } else if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
@@ -54,7 +51,6 @@ class DatabaseHelper {
   }
 
   Future<void> _onConfigure(Database db) async {
-    // Aktifkan foreign key enforcement di SQLite
     await db.execute('PRAGMA foreign_keys = ON;');
   }
 
@@ -101,9 +97,6 @@ class DatabaseHelper {
     }
   }
 
-  /// Jika di emulator/HP masih tersisa database versi lama dari branch modul-2
-  /// (yang belum memiliki tabel users/tariff_configs dan nama kolom berbeda),
-  /// bersihkan tabel lama yang tidak kompatibel agar skema gabungan terbentuk rapi.
   Future<void> _migrateLegacyModule2TablesIfNeeded(Database db) async {
     await db.execute('DROP TABLE IF EXISTS tariff_configurations;');
     await db.execute('DROP TABLE IF EXISTS electricity_profile;');
@@ -120,7 +113,6 @@ class DatabaseHelper {
   }
 
   Future<void> _ensureCoreTables(Database db) async {
-    // 1. Tabel users (1 akun terhubung antara username unik dan email unik)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS users (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -132,7 +124,6 @@ class DatabaseHelper {
       );
     ''');
 
-    // 2. Tabel electricity_profiles (relasi 1:1 dengan user - Modul 1)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS electricity_profiles (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -145,7 +136,6 @@ class DatabaseHelper {
       );
     ''');
 
-    // 3. Tabel tariff_configs (lookup tarif resmi PLN - Modul 1)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS tariff_configs (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -155,7 +145,6 @@ class DatabaseHelper {
       );
     ''');
 
-    // 4. Tabel token_purchases (relasi 1:N dengan user - Modul 1)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS token_purchases (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -167,7 +156,6 @@ class DatabaseHelper {
       );
     ''');
 
-    // 5. Tabel meter_readings (relasi 1:N dengan user - Modul 1)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS meter_readings (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -180,8 +168,6 @@ class DatabaseHelper {
     ''');
   }
 
-  /// Menambahkan kolom `username` pada tabel `users` lama (jika belum ada)
-  /// dan mengisi otomatis username unik dari email agar akun lama tetap bisa login.
   Future<void> _ensureUsersUsernameColumn(Database db) async {
     final cols = await db.rawQuery('PRAGMA table_info(users);');
     if (cols.isEmpty) return;
@@ -201,7 +187,6 @@ class DatabaseHelper {
         final sanitized = rawBase.replaceAll(RegExp(r'[^a-z0-9._]'), '');
         final base = sanitized.length >= 3 ? sanitized : 'user_$id';
 
-        // Cek apakah base sudah dipakai baris lain
         final taken = await db.query(
           'users',
           columns: ['id'],
@@ -223,7 +208,6 @@ class DatabaseHelper {
   }
 
   Future<void> _createModule2Tables(Database db) async {
-    // Tabel devices (FR-05 - terisolasi per user_id)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS devices (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -235,7 +219,6 @@ class DatabaseHelper {
       );
     ''');
 
-    // Tabel app_notifications (Modul 2 & FCM - terisolasi per user_id)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS app_notifications (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -265,7 +248,6 @@ class DatabaseHelper {
   }
 
   Future<void> _createModule3Tables(Database db) async {
-    // Tabel cache saving_targets (Modul 3 - FR-09)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS saving_targets (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -278,7 +260,6 @@ class DatabaseHelper {
       );
     ''');
 
-    // Tabel cache saving_simulations (Modul 3 - FR-10)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS saving_simulations (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -307,12 +288,9 @@ class DatabaseHelper {
         });
       }
       await batch.commit(noResult: true);
-    } catch (e) {
-      // Abaikan jika seed gagal pada environment test tanpa assets
-    }
+    } catch (_) {}
   }
 
-  // ===================== CRUD DEVICES (Modul 2 - FR-05) =====================
   Future<int?> getActiveUserId() async {
     final db = await database;
     return _resolveActiveUserId(db);
@@ -392,7 +370,6 @@ class DatabaseHelper {
     });
   }
 
-  // ===================== NOTIFICATIONS (Modul 2) =====================
   Future<int> insertNotification(AppNotificationItem notification) async {
     final db = await database;
     final map = notification.toMap();
@@ -447,7 +424,6 @@ class DatabaseHelper {
     return result.isNotEmpty;
   }
 
-  // ===================== ACTIVE USER RESOLUTION =====================
   Future<int?> _resolveActiveUserId(Database db) async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -489,7 +465,6 @@ class DatabaseHelper {
     });
   }
 
-  // ===================== PROFILE & TARIFF BRIDGING (Modul 2) =====================
   Future<ElectricityProfile> getElectricityProfile() async {
     final db = await database;
     try {
@@ -537,7 +512,6 @@ class DatabaseHelper {
     );
   }
 
-  // ===================== METER READINGS BRIDGING (Modul 2) =====================
   Future<List<MeterReading>> getMeterReadings({bool ascending = false}) async {
     final db = await database;
     final activeUserId = await _resolveActiveUserId(db);
@@ -576,7 +550,6 @@ class DatabaseHelper {
     return await db.delete('meter_readings', where: 'id = ?', whereArgs: [id]);
   }
 
-  // ===================== TOKEN PURCHASES BRIDGING (Modul 2) =====================
   Future<List<TokenPurchase>> getTokenPurchases({bool ascending = false}) async {
     final db = await database;
     final activeUserId = await _resolveActiveUserId(db);
@@ -644,7 +617,6 @@ class DatabaseHelper {
     });
   }
 
-  /// Tutup koneksi database
   Future<void> close() async {
     final db = _database;
     if (db != null) {

@@ -4,9 +4,6 @@ const authenticateToken = require('../middleware/auth');
 
 const router = express.Router();
 
-/**
- * Mengubah string tanggal ISO (misal dari Flutter toIso8601String) menjadi format DATETIME MySQL.
- */
 function toMysqlDateTime(dateInput) {
   const parsed = dateInput ? new Date(dateInput) : new Date();
   if (Number.isNaN(parsed.getTime())) return null;
@@ -27,10 +24,6 @@ function formatTokenRow(row) {
   };
 }
 
-/**
- * FR-04: GET /api/tokens/summary?month=YYYY-MM
- * Mengembalikan ringkasan pembelian token bulan tertentu serta total pengeluaran sepanjang waktu.
- */
 router.get('/summary', authenticateToken, async (req, res, next) => {
   try {
     const now = new Date();
@@ -52,7 +45,7 @@ router.get('/summary', authenticateToken, async (req, res, next) => {
     const endOfMonth = `${yearStr}-${monStr}-${String(lastDay).padStart(2, '0')} 23:59:59`;
 
     const [monthlyRows] = await pool.execute(
-      `SELECT 
+      `SELECT
          COUNT(*) AS count,
          COALESCE(SUM(nominal), 0) AS total_nominal,
          COALESCE(SUM(kwh_token), 0) AS total_kwh
@@ -62,7 +55,7 @@ router.get('/summary', authenticateToken, async (req, res, next) => {
     );
 
     const [allTimeRows] = await pool.execute(
-      `SELECT 
+      `SELECT
          COUNT(*) AS count,
          COALESCE(SUM(nominal), 0) AS total_nominal,
          COALESCE(SUM(kwh_token), 0) AS total_kwh
@@ -92,10 +85,6 @@ router.get('/summary', authenticateToken, async (req, res, next) => {
   }
 });
 
-/**
- * FR-02 & FR-04: GET /api/tokens
- * Mengambil daftar transaksi token milik pengguna, mendukung filter ?from=YYYY-MM-DD&to=YYYY-MM-DD.
- */
 router.get('/', authenticateToken, async (req, res, next) => {
   try {
     const clauses = ['user_id = ?'];
@@ -127,10 +116,6 @@ router.get('/', authenticateToken, async (req, res, next) => {
   }
 });
 
-/**
- * FR-02: POST /api/tokens
- * Menambah transaksi pembelian token baru.
- */
 router.post('/', authenticateToken, async (req, res, next) => {
   try {
     const tanggal = toMysqlDateTime(req.body.tanggal || req.body.tanggal_waktu);
@@ -166,10 +151,6 @@ router.post('/', authenticateToken, async (req, res, next) => {
   }
 });
 
-/**
- * FR-02: PUT /api/tokens/:id
- * Mengubah catatan pembelian token milik pengguna.
- */
 router.put('/:id', authenticateToken, async (req, res, next) => {
   try {
     const tokenId = Number(req.params.id);
@@ -210,10 +191,6 @@ router.put('/:id', authenticateToken, async (req, res, next) => {
   }
 });
 
-/**
- * FR-02: DELETE /api/tokens/:id
- * Menghapus catatan pembelian token milik pengguna.
- */
 router.delete('/:id', authenticateToken, async (req, res, next) => {
   try {
     const tokenId = Number(req.params.id);

@@ -2,10 +2,6 @@ import '../../domain/models/device.dart';
 import '../services/api_client.dart';
 import '../services/database_helper.dart';
 
-/// Repository Modul 2 untuk manajemen perangkat elektronik (FR-05).
-///
-/// Terhubung ke `ApiClient` milik tim (JWT `flutter_secure_storage` + `isOffline`)
-/// serta melakukan sinkronisasi cache SQLite lokal terisolasi per `user_id` (`NFR-05`).
 class DeviceRepository {
   DeviceRepository({
     ApiClient? apiClient,
@@ -25,7 +21,6 @@ class DeviceRepository {
     return token != null && token.isNotEmpty;
   }
 
-  /// Mengambil daftar perangkat milik pengguna yang sedang aktif.
   Future<List<Device>> getDevices({int? userId}) async {
     final activeUid = userId ?? await _db.getActiveUserId();
 
@@ -53,7 +48,6 @@ class DeviceRepository {
     return await _db.getDevices(userId: activeUid);
   }
 
-  /// Menambahkan perangkat baru (Create - FR-05).
   Future<Device> addDevice(Device device, {int? userId}) async {
     final activeUid = userId ?? device.userId ?? await _db.getActiveUserId();
 
@@ -68,7 +62,6 @@ class DeviceRepository {
     return device.copyWith(id: id, userId: activeUid);
   }
 
-  /// Memperbarui spesifikasi perangkat yang sudah ada (Update - FR-05).
   Future<Device> updateDevice(Device device, {int? userId}) async {
     if (device.id == null) {
       throw ArgumentError('ID perangkat diperlukan untuk pembaruan.');
@@ -90,7 +83,6 @@ class DeviceRepository {
     return updatedLocal;
   }
 
-  /// Menghapus perangkat berdasarkan ID (Delete - FR-05).
   Future<void> deleteDevice(int id, {int? userId}) async {
     final activeUid = userId ?? await _db.getActiveUserId();
 

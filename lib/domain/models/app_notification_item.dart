@@ -3,7 +3,7 @@ class AppNotificationItem {
   final int? userId;
   final String title;
   final String message;
-  final String type; // e.g. 'consumption_increase', 'low_balance', 'saving_target', 'fcm'
+  final String type;
   final DateTime dateTime;
   final bool isRead;
   final String? payload;

@@ -5,8 +5,6 @@ import '../model/token_summary_response.dart';
 import '../services/api_client.dart';
 import '../services/database_helper.dart';
 
-/// Repository untuk Transaksi Pembelian Token (/api/tokens & /api/tokens/summary)
-/// beserta sinkronisasi cache SQLite lokal untuk Mode Offline Baca-Saja (NFR-05).
 class TokenPurchaseRepository {
   final DatabaseHelper _dbHelper;
   final ApiClient _apiClient;
@@ -45,7 +43,6 @@ class TokenPurchaseRepository {
     });
   }
 
-  /// FR-02: Tambah transaksi pembelian token baru melalui POST /api/tokens + simpan ke cache SQLite.
   Future<int> insertTokenPurchase(TokenPurchase token) async {
     final data = await _apiClient.post(
       '/tokens',
@@ -66,7 +63,6 @@ class TokenPurchaseRepository {
     return saved.id ?? 1;
   }
 
-  /// FR-02: Ubah transaksi token melalui PUT /api/tokens/:id + perbarui cache SQLite.
   Future<int> updateTokenPurchase(TokenPurchase token) async {
     final data = await _apiClient.put(
       '/tokens/${token.id}',
@@ -87,7 +83,6 @@ class TokenPurchaseRepository {
     );
   }
 
-  /// FR-02: Hapus transaksi token melalui DELETE /api/tokens/:id + hapus dari cache SQLite.
   Future<int> deleteTokenPurchase(int id, int userId) async {
     await _apiClient.delete('/tokens/$id');
     final db = await _dbHelper.database;
@@ -98,8 +93,6 @@ class TokenPurchaseRepository {
     );
   }
 
-  /// FR-02 & FR-04: Ambil daftar transaksi token dari GET /api/tokens (+ sinkronkan cache SQLite),
-  /// atau baca dari cache SQLite jika server sedang offline.
   Future<List<TokenPurchase>> getTokenPurchases(
     int userId, {
     DateTime? from,
@@ -120,7 +113,6 @@ class TokenPurchaseRepository {
           .map(TokenPurchase.fromApiJson)
           .toList();
 
-      // Sinkronkan seluruh cache user apabila pemanggilan tanpa filter rentang tanggal
       if (from == null && to == null) {
         await _replaceCachedTokensForUser(userId, list);
       }
@@ -165,8 +157,6 @@ class TokenPurchaseRepository {
     return results.map((e) => TokenPurchase.fromMap(e)).toList();
   }
 
-  /// FR-04: Ambil ringkasan total pengeluaran sepanjang waktu dari GET /api/tokens/summary
-  /// (dengan fallback ke cache SQLite saat offline).
   Future<Map<String, dynamic>> getAllTimeSummary(int userId) async {
     try {
       final data = await _apiClient.get('/tokens/summary');
@@ -186,11 +176,11 @@ class TokenPurchaseRepository {
   Future<Map<String, dynamic>> _getCachedAllTimeSummary(int userId) async {
     final db = await _dbHelper.database;
     final results = await db.rawQuery('''
-      SELECT 
-        COUNT(*) as count, 
-        COALESCE(SUM(nominal), 0) as total_nominal, 
+      SELECT
+        COUNT(*) as count,
+        COALESCE(SUM(nominal), 0) as total_nominal,
         COALESCE(SUM(kwh_token), 0) as total_kwh
-      FROM token_purchases 
+      FROM token_purchases
       WHERE user_id = ?
     ''', [userId]);
 
@@ -205,8 +195,6 @@ class TokenPurchaseRepository {
     return {'count': 0, 'total_nominal': 0.0, 'total_kwh': 0.0};
   }
 
-  /// FR-04: Ambil ringkasan pembelian token bulan tertentu dari GET /api/tokens/summary?month=YYYY-MM
-  /// (dengan fallback ke cache SQLite saat offline).
   Future<Map<String, dynamic>> getMonthlySummary(
     int userId,
     DateTime date,
@@ -242,11 +230,11 @@ class TokenPurchaseRepository {
         DateTime(date.year, date.month + 1, 0, 23, 59, 59).toIso8601String();
 
     final results = await db.rawQuery('''
-      SELECT 
-        COUNT(*) as count, 
-        COALESCE(SUM(nominal), 0) as total_nominal, 
+      SELECT
+        COUNT(*) as count,
+        COALESCE(SUM(nominal), 0) as total_nominal,
         COALESCE(SUM(kwh_token), 0) as total_kwh
-      FROM token_purchases 
+      FROM token_purchases
       WHERE user_id = ? AND tanggal_waktu >= ? AND tanggal_waktu <= ?
     ''', [userId, startOfMonth, endOfMonth]);
 

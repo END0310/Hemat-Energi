@@ -16,12 +16,6 @@ import '../../electricity/view_models/electricity_view_model.dart';
 import 'saving_widgets.dart';
 import 'target_form_screen.dart';
 
-/// FR-12 — Layar Evaluasi Penghematan Antarperiode.
-///
-/// Membandingkan konsumsi listrik periode sebelumnya dan periode sekarang:
-/// - `kWh hemat = Sebelumnya − Sekarang`
-/// - `Persentase hemat = (Sebelumnya − Sekarang) ÷ Sebelumnya × 100%`
-/// - `Status target = Tercapai atau Belum tercapai`
 class EvaluationScreen extends StatefulWidget {
   final int? initialTargetId;
 
@@ -180,7 +174,6 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
         ),
         const SizedBox(height: 16),
 
-        // Pemilih periode target bila pengguna memiliki lebih dari 1 target
         if (allTargets.length > 1) ...[
           const Text('Periode target yang dievaluasi', style: SavingText.caption),
           const SizedBox(height: 6),
@@ -212,7 +205,6 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
           const SizedBox(height: 14),
         ],
 
-        // Kartu utama hasil evaluasi FR-12
         SavingCard(
           color: !punyaDataAktual
               ? AppConstants.surface
@@ -372,7 +364,6 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
         ),
         const SizedBox(height: 16),
 
-        // Visualisasi perbandingan Sebelumnya vs Target vs Sekarang
         const Text('Perbandingan antarperiode', style: SavingText.subheading),
         const SizedBox(height: 10),
         SavingCard(
@@ -416,7 +407,6 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
         ),
         const SizedBox(height: 16),
 
-        // Rincian angka perhitungan sesuai rumus PRD 2.8 (FR-12)
         SavingCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,12 +455,9 @@ class _EvaluationScreenState extends State<EvaluationScreen> {
     required List<ConsumptionPeriod> validPeriods,
     required double? tarif,
   }) {
-    // Jika belum ada target tersimpan tetapi sudah ada minimal 2 periode catatan meter,
-    // tetap tampilkan perbandingan antar dua periode aktual terakhir.
     if (validPeriods.length >= 2) {
       final prev = validPeriods[validPeriods.length - 2];
       final curr = validPeriods.last;
-      // Normalisasi ke laju setara 30 hari agar dua interval pencatatan berbeda durasi tetap adil
       final prev30 = prev.dailyRateKwh * 30.0;
       final curr30 = curr.dailyRateKwh * 30.0;
       final eval = SavingCalculator.evaluasiPenghematan(
@@ -622,4 +609,3 @@ class _EvalBarRow extends StatelessWidget {
     );
   }
 }
-

@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import '../../../config/app_constants.dart';
 import '../../../utils/formatters.dart';
 
-/// Bottom sheet pemilih rentang tanggal berbasis gulir (scroll wheel)
-/// dengan urutan Hari - Bulan - Tahun (tanpa ketik manual).
 class ScrollDateRangePicker {
   static const List<String> _namaBulan = [
     'Januari',

@@ -12,13 +12,8 @@ import '../../core/widgets/offline_status_banner.dart';
 import '../../electricity/view_models/electricity_view_model.dart';
 import 'saving_widgets.dart';
 
-/// FR-09 — Form tambah / ubah target penghematan.
-///
-/// Mengambil konsumsi baseline otomatis dari data konsumsi aktual Modul 1
-/// (dan tetap mengizinkan penyesuaian baseline apabila catatan meter belum tersedia),
-/// lalu menyimpan ke server Express (`/api/targets`) + cache SQLite.
 class TargetFormScreen extends StatefulWidget {
-  final SavingTarget? existingTarget; // null = tambah baru
+  final SavingTarget? existingTarget;
 
   const TargetFormScreen({super.key, this.existingTarget});
 
@@ -45,7 +40,6 @@ class _TargetFormScreenState extends State<TargetFormScreen> {
     final t = widget.existingTarget;
     final now = DateTime.now();
 
-    // Default: periode = bulan berjalan.
     _mulai = t?.periodeMulai ?? DateTime(now.year, now.month, 1);
     _selesai = t?.periodeSelesai ?? DateTime(now.year, now.month + 1, 0);
     _persenController.text =
@@ -220,7 +214,6 @@ class _TargetFormScreenState extends State<TargetFormScreen> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  // Periode
                   const Text('Periode target', style: SavingText.caption),
                   const SizedBox(height: 8),
                   InkWell(
@@ -239,7 +232,6 @@ class _TargetFormScreenState extends State<TargetFormScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Baseline konsumsi periode sebelumnya (otomatis dari Modul 1, dapat disesuaikan bila belum cukup meter)
                   Row(
                     children: [
                       const Expanded(
@@ -303,7 +295,6 @@ class _TargetFormScreenState extends State<TargetFormScreen> {
                   ],
                   const SizedBox(height: 16),
 
-                  // Persen hemat
                   const Text('Target hemat', style: SavingText.caption),
                   const SizedBox(height: 8),
                   TextFormField(
@@ -339,7 +330,6 @@ class _TargetFormScreenState extends State<TargetFormScreen> {
                   ),
                   const SizedBox(height: 24),
 
-                  // Pratinjau
                   SavingCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

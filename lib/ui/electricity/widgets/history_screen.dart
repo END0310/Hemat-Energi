@@ -12,7 +12,7 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  int _selectedFilterIndex = 0; // 0: Semua, 1: Token, 2: Meter, 3: Penghematan
+  int _selectedFilterIndex = 0;
 
   final List<String> _filters = ['Semua', 'Token', 'Meter', 'Penghematan'];
 
@@ -25,7 +25,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final targets = electricity.savingTargets;
     final simulations = electricity.savingSimulations;
 
-    // Gabungkan seluruh aktivitas menjadi daftar terurut kronologis (terbaru di atas)
     final List<Map<String, dynamic>> allActivities = [];
 
     if (_selectedFilterIndex == 0 || _selectedFilterIndex == 1) {
@@ -97,7 +96,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
       }
     }
 
-    // Urutkan aktivitas berdasarkan tanggal terbaru
     allActivities.sort((a, b) => (b['date'] as DateTime).compareTo(a['date'] as DateTime));
 
     return Scaffold(
@@ -146,7 +144,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
       ),
       body: Column(
         children: [
-          // Filter Tabs (Semua, Token, Meter, Penghematan)
           Container(
             color: Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
@@ -188,7 +185,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ),
           ),
 
-          // Daftar Aktivitas Gabungan (RW-01: Token, Meter, Konsumsi Aktual, & Penghematan)
           Expanded(
             child: allActivities.isEmpty
                 ? Center(

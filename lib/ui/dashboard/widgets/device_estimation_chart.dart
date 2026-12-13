@@ -4,7 +4,6 @@ import '../../../config/app_constants.dart';
 import '../../../domain/models/device.dart';
 import '../../../utils/formatters.dart';
 
-/// Visualisasi 3 (DB-02 & FR-08): Grafik batang horizontal estimasi konsumsi perangkat.
 class DeviceEstimationChart extends StatelessWidget {
   final List<Device> devices;
   final double? tariff;

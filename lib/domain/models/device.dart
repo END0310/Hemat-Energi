@@ -41,7 +41,6 @@ class Device {
     );
   }
 
-  /// Konversi JSON dari REST API Backend Express (`/api/devices` - tabel MySQL `devices`)
   factory Device.fromApiJson(Map<String, dynamic> json) {
     return Device(
       id: (json['id'] as num?)?.toInt(),
@@ -57,7 +56,6 @@ class Device {
     );
   }
 
-  /// Payload JSON untuk dikirim ke REST API Backend Express (`POST`/`PUT /api/devices`)
   Map<String, dynamic> toApiJson() {
     return {
       'nama': name.trim(),

@@ -9,11 +9,6 @@ import '../../domain/services/saving_calculator.dart';
 import '../services/api_client.dart';
 import '../services/database_helper.dart';
 
-/// Repository Modul 3 — Penghematan Listrik (FR-09, FR-10, FR-12, NTF-03).
-///
-/// Menghubungkan aplikasi ke REST API server Express (`/api/targets` dan
-/// `/api/simulations`) serta menyinkronkan cache lokal SQLite (`saving_targets`
-/// dan `saving_simulations`) untuk Mode Offline Baca-Saja (NFR-01 & NFR-05).
 class SavingRepository {
   SavingRepository({
     DatabaseHelper? dbHelper,
@@ -26,17 +21,9 @@ class SavingRepository {
   final DatabaseHelper _dbHelper;
   final ApiClient _apiClient;
 
-  // Cermin memori per userId agar pembacaan sinkron di UI selalu responsif
-  // dan data antar pengguna terisolasi penuh.
   final Map<int, List<SavingTarget>> _targetsByUser = {};
   final Map<int, List<SavingSimulation>> _simulationsByUser = {};
 
-  // ---------------------------------------------------------------------------
-  // CRUD Saving Target (FR-09) — REST API + Cache SQLite
-  // ---------------------------------------------------------------------------
-
-  /// Mengambil daftar target milik [userId] dari server (`GET /api/targets`),
-  /// memperbarui cache SQLite, atau jatuh ke cache SQLite saat offline.
   Future<List<SavingTarget>> fetchTargets(int userId) async {
     try {
       final data = await _apiClient.get('/targets');
@@ -59,20 +46,17 @@ class SavingRepository {
     }
   }
 
-  /// Mengambil target aktif (yang mencakup tanggal hari ini) dari server / cache.
   Future<SavingTarget?> fetchActiveTarget(int userId) async {
     await fetchTargets(userId);
     return getActiveTarget(userId);
   }
 
-  /// Pembacaan sinkron dari cache memori terakhir milik [userId].
   List<SavingTarget> getTargets(int userId) {
     final list = List<SavingTarget>.from(_targetsByUser[userId] ?? const []);
     list.sort((a, b) => b.periodeMulai.compareTo(a.periodeMulai));
     return list;
   }
 
-  /// Target milik [userId] yang periodenya mencakup hari ini (`null` jika belum ada).
   SavingTarget? getActiveTarget(int userId, {DateTime? referenceDate}) {
     final now = referenceDate ?? DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -94,7 +78,6 @@ class SavingRepository {
     return null;
   }
 
-  /// FR-09 (Create): Menyimpan target baru ke `POST /api/targets` + cache SQLite.
   Future<SavingTarget> createTarget(SavingTarget target) async {
     final data = await _apiClient.post(
       '/targets',
@@ -117,7 +100,6 @@ class SavingRepository {
     return saved;
   }
 
-  /// FR-09 (Update): Mengubah target melalui `PUT /api/targets/:id` + cache SQLite.
   Future<SavingTarget> updateTargetRemote(SavingTarget target) async {
     if (target.id == null) {
       throw const ApiException('ID target tidak ditemukan untuk diperbarui.');
@@ -147,7 +129,6 @@ class SavingRepository {
     return saved;
   }
 
-  /// FR-09 (Delete): Menghapus target melalui `DELETE /api/targets/:id` + cache SQLite.
   Future<void> deleteTargetRemote(int id, int userId) async {
     await _apiClient.delete('/targets/$id');
     final db = await _dbHelper.database;
@@ -194,12 +175,6 @@ class SavingRepository {
     return rows.map(SavingTarget.fromMap).toList();
   }
 
-  // ---------------------------------------------------------------------------
-  // CRUD Saving Simulation (FR-10) — REST API + Cache SQLite
-  // ---------------------------------------------------------------------------
-
-  /// Mengambil daftar simulasi milik [userId] dari server (`GET /api/simulations`),
-  /// memperbarui cache SQLite, atau membaca dari cache SQLite saat offline.
   Future<List<SavingSimulation>> fetchSimulations(int userId) async {
     try {
       final data = await _apiClient.get('/simulations');
@@ -222,14 +197,12 @@ class SavingRepository {
     }
   }
 
-  /// Pembacaan sinkron daftar simulasi dari cache memori terakhir milik [userId].
   List<SavingSimulation> getSimulations(int userId) {
     final list = List<SavingSimulation>.from(_simulationsByUser[userId] ?? const []);
     list.sort((a, b) => b.dibuatPada.compareTo(a.dibuatPada));
     return list;
   }
 
-  /// FR-10 (Create): Menyimpan skenario simulasi baru ke `POST /api/simulations` + cache SQLite.
   Future<SavingSimulation> createSimulation(
     SavingSimulation simulation, {
     double? watt,
@@ -262,7 +235,6 @@ class SavingRepository {
     return saved;
   }
 
-  /// FR-10 (Update): Mengubah skenario simulasi melalui `PUT /api/simulations/:id` + cache SQLite.
   Future<SavingSimulation> updateSimulationRemote(
     SavingSimulation simulation, {
     double? watt,
@@ -303,7 +275,6 @@ class SavingRepository {
     return saved;
   }
 
-  /// FR-10 (Delete): Menghapus simulasi melalui `DELETE /api/simulations/:id` + cache SQLite.
   Future<void> deleteSimulationRemote(int id, int userId) async {
     await _apiClient.delete('/simulations/$id');
     final db = await _dbHelper.database;
@@ -351,10 +322,6 @@ class SavingRepository {
     return rows.map(SavingSimulation.fromMap).toList();
   }
 
-  // ---------------------------------------------------------------------------
-  // Pemicu Push Notification FCM di Server Express (NTF-03)
-  // ---------------------------------------------------------------------------
-
   Future<Map<String, dynamic>?> triggerTargetFcmNotification({
     required int targetId,
     double? konsumsiAktualKwh,
@@ -378,12 +345,6 @@ class SavingRepository {
     }
   }
 
-  // ---------------------------------------------------------------------------
-  // Perhitungan Konsumsi Aktual & Progress Target (Integrasi Modul 1)
-  // ---------------------------------------------------------------------------
-
-  /// Menghitung konsumsi AKTUAL (kWh) dari daftar periode konsumsi Modul 1
-  /// yang beririsan secara proporsional dengan rentang [mulai] s.d. [selesai].
   static double hitungKonsumsiAktualRentang({
     required DateTime mulai,
     required DateTime selesai,
@@ -414,10 +375,6 @@ class SavingRepository {
     return total;
   }
 
-  /// Menghitung estimasi baseline periode sebelumnya dari data aktual Modul 1:
-  /// 1. Jika periode tepat sebelumnya memiliki catatan konsumsi aktual penuh/memadai -> pakai angka aktual periode sebelumnya.
-  /// 2. Jika catatan meter baru beberapa hari tetapi sudah memiliki rata-rata konsumsi harian aktual (`averageDailyKwh`) -> proyeksikan `averageDailyKwh * jumlahHari`.
-  /// 3. Jika belum ada catatan meter sama sekali -> `null` (agar UI meminta pengguna mengisi/menyesuaikan baseline awal).
   static double? estimasiBaselineDariDataAktual({
     required DateTime mulai,
     required DateTime selesai,
@@ -432,7 +389,6 @@ class SavingRepository {
         .subtract(const Duration(days: 1));
     final prevStart = prevEnd.subtract(Duration(days: durasiHari - 1));
 
-    // Hitung cakupan hari catatan meter pada periode sebelumnya
     final prevStartTime = DateTime(prevStart.year, prevStart.month, prevStart.day);
     final prevEndTime =
         DateTime(prevEnd.year, prevEnd.month, prevEnd.day, 23, 59, 59);
@@ -464,7 +420,6 @@ class SavingRepository {
     return null;
   }
 
-  /// Menghitung progress sebuah [SavingTarget] menggunakan konsumsi AKTUAL Modul 1.
   TargetProgress hitungProgress(
     SavingTarget target, {
     List<ConsumptionPeriod> periods = const [],
@@ -522,8 +477,6 @@ class SavingRepository {
     );
   }
 
-  /// Membaca konsumsi aktual langsung dari cache SQLite Modul 1 apabila
-  /// pemanggil berada di luar widget tree `ElectricityProvider`.
   Future<List<ConsumptionPeriod>> loadCachedConsumptionPeriods(int userId) async {
     final db = await _dbHelper.database;
     final meterRows = await db.query(
@@ -550,7 +503,6 @@ class SavingRepository {
   }
 }
 
-/// Ringkasan kondisi sebuah target pada hari ini.
 class TargetProgress {
   final double targetKonsumsi;
   final int jumlahHari;
@@ -575,15 +527,12 @@ class TargetProgress {
   int get sisaHari => jumlahHari - hariBerjalan;
   bool get periodeSelesai => sisaHari <= 0 && hariBerjalan > 0;
 
-  /// Sisa kWh sebelum target terlampaui (minimal 0).
   double get sisaTarget =>
       (targetKonsumsi - konsumsiAktual).clamp(0, double.infinity).toDouble();
 
-  /// Persentase target yang sudah terpakai (0.0 - 1.0).
   double get persenTerpakai =>
       targetKonsumsi <= 0 ? 0 : (konsumsiAktual / targetKonsumsi).clamp(0.0, 1.0);
 
-  /// Batas konsumsi per hari agar target tercapai.
   double get batasHarian => SavingCalculator.batasHarian(
         targetKonsumsi: targetKonsumsi,
         konsumsiAktual: konsumsiAktual,

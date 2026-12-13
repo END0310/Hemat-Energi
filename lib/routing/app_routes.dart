@@ -23,8 +23,6 @@ import '../ui/saving/widgets/recommendation_screen.dart';
 import '../ui/saving/widgets/simulation_screen.dart';
 import '../ui/saving/widgets/target_screen.dart';
 
-/// Pusat konstanta rute & route generator aplikasi Hemat Energi.
-/// Menghindari duplikasi string rute mentah (magic strings) di seluruh UI & FCM.
 class AppRoutes {
   static const String splash = '/';
   static const String login = '/login';

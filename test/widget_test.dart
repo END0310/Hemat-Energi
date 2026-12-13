@@ -15,15 +15,12 @@ void main() {
       HematEnergiApp(authRepository: FakeAuthRepository()),
     );
 
-    // Memastikan teks SplashScreen tampil di awal
     expect(find.text('Hemat Energi'), findsWidgets);
     expect(find.text('Pakai listrik lebih bijak.'), findsOneWidget);
 
-    // Majukan timer 1500ms agar navigasi splash & animasi transisi selesai
     await tester.pump(const Duration(milliseconds: 1600));
     await tester.pumpAndSettle();
 
-    // Memastikan berpindah ke LoginScreen karena belum login
     expect(find.text('Selamat datang'), findsOneWidget);
     expect(find.text('Kelola listrikmu dengan lebih mudah.'), findsOneWidget);
   });

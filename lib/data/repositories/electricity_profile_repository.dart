@@ -5,8 +5,6 @@ import '../../domain/models/tariff_config.dart';
 import '../services/api_client.dart';
 import '../services/database_helper.dart';
 
-/// Repository untuk Profil Listrik (/api/profile) dan Konfigurasi Tarif (/api/tariffs),
-/// lengkap dengan sinkronisasi cache SQLite lokal untuk Mode Offline Baca-Saja (NFR-05).
 class ElectricityProfileRepository {
   final DatabaseHelper _dbHelper;
   final ApiClient _apiClient;
@@ -35,8 +33,6 @@ class ElectricityProfileRepository {
     });
   }
 
-  /// Sinkronkan daftar tarif resmi PLN dari GET /api/tariffs ke cache SQLite.
-  /// Jika sedang offline, tetap memakai data tarif resmi di SQLite tanpa melempar error.
   Future<void> syncTariffsFromServerIfOnline() async {
     try {
       final data = await _apiClient.get('/tariffs');
@@ -58,13 +54,10 @@ class ElectricityProfileRepository {
       }
     } on ApiException catch (e) {
       if (!e.isOffline) {
-        // Jika error non-offline (misal 401), tetap gunakan cache tarif lokal agar UI tidak rusak
       }
     } catch (_) {}
   }
 
-  /// FR-01: Ambil profil listrik dari GET /api/profile (+ perbarui cache SQLite),
-  /// atau baca dari cache SQLite jika server sedang offline.
   Future<ElectricityProfile?> getProfile(int userId) async {
     await syncTariffsFromServerIfOnline();
 
@@ -100,7 +93,6 @@ class ElectricityProfileRepository {
     return null;
   }
 
-  /// FR-01: Simpan atau perbarui profil listrik ke POST /api/profile + perbarui cache SQLite.
   Future<int> saveOrUpdateProfile(ElectricityProfile profile) async {
     final data = await _apiClient.post(
       '/profile',
@@ -116,14 +108,12 @@ class ElectricityProfileRepository {
     return saved.id ?? 1;
   }
 
-  /// FR-01: Hapus / reset profil listrik pengguna melalui DELETE /api/profile + bersihkan cache SQLite.
   Future<int> deleteProfile(int userId) async {
     await _apiClient.delete('/profile');
     await _cacheProfileLocally(userId, null);
     return 1;
   }
 
-  /// Cari tarif berdasarkan kategori dan daya dari cache tariff_configs (yang tersinkron dengan server).
   Future<double?> lookupTariff(String kategori, int daya) async {
     try {
       final db = await _dbHelper.database;
@@ -144,7 +134,6 @@ class ElectricityProfileRepository {
     }
   }
 
-  /// Ambil semua kategori tarif yang tersedia
   Future<List<String>> getCategories() async {
     await syncTariffsFromServerIfOnline();
     try {
@@ -158,7 +147,6 @@ class ElectricityProfileRepository {
     }
   }
 
-  /// Ambil opsi daya terpasang (VA) berdasarkan kategori yang dipilih
   Future<List<int>> getPowerOptions(String kategori) async {
     try {
       final db = await _dbHelper.database;
@@ -175,7 +163,6 @@ class ElectricityProfileRepository {
     }
   }
 
-  /// Ambil seluruh daftar konfigurasi tarif
   Future<List<TariffConfig>> getAllTariffConfigs() async {
     await syncTariffsFromServerIfOnline();
     try {

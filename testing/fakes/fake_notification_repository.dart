@@ -1,7 +1,6 @@
 import 'package:hemat_energi/data/repositories/notification_repository.dart';
 import 'package:hemat_energi/domain/models/app_notification_item.dart';
 
-/// Fake in-memory untuk [NotificationRepository] untuk pengujian [NotificationViewModel].
 class FakeNotificationRepository extends NotificationRepository {
   final List<AppNotificationItem> _items;
 

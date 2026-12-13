@@ -8,10 +8,6 @@ const { sendPushToUser } = require('../services/fcmService');
 
 const router = express.Router();
 
-/**
- * NTF-01 (via FCM): Mengevaluasi apakah sisa hari saldo token <= 2 hari
- * berdasarkan minimal 2 catatan meter di MySQL, lalu mengirim Push Notification FCM.
- */
 async function evaluateLowBalanceFcm(userId) {
   try {
     const [readings] = await pool.execute(
@@ -102,10 +98,6 @@ function removeUploadedFileSafely(fotoPath) {
   }
 }
 
-/**
- * FR-03: GET /api/meter-readings
- * Mengambil seluruh catatan meter milik pengguna yang sedang login.
- */
 router.get('/', authenticateToken, async (req, res, next) => {
   try {
     const sortDir = String(req.query.order || 'desc').toLowerCase() === 'asc' ? 'ASC' : 'DESC';
@@ -126,10 +118,6 @@ router.get('/', authenticateToken, async (req, res, next) => {
   }
 });
 
-/**
- * FR-03: POST /api/meter-readings
- * Menambah catatan saldo meter baru (mendukung unggah foto bukti opsional via field 'foto').
- */
 router.post(
   '/',
   authenticateToken,
@@ -162,7 +150,6 @@ router.post(
         [result.insertId]
       );
 
-      // Evaluasi pengiriman Push Notification FCM (NTF-01) secara non-blocking
       evaluateLowBalanceFcm(req.user.id);
 
       return res.status(201).json({
@@ -175,10 +162,6 @@ router.post(
   }
 );
 
-/**
- * FR-03: PUT /api/meter-readings/:id
- * Mengubah catatan saldo meter (serta mengganti/menghapus foto bukti bila diminta).
- */
 router.put(
   '/:id',
   authenticateToken,
@@ -229,7 +212,6 @@ router.put(
         [meterId]
       );
 
-      // Evaluasi pengiriman Push Notification FCM (NTF-01) secara non-blocking
       evaluateLowBalanceFcm(req.user.id);
 
       return res.json({
@@ -242,10 +224,6 @@ router.put(
   }
 );
 
-/**
- * FR-03: DELETE /api/meter-readings/:id
- * Menghapus catatan saldo meter beserta file foto buktinya di server.
- */
 router.delete('/:id', authenticateToken, async (req, res, next) => {
   try {
     const meterId = Number(req.params.id);

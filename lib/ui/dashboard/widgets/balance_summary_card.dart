@@ -6,7 +6,6 @@ import '../../../domain/models/meter_reading.dart';
 import '../../../domain/services/balance_estimator.dart';
 import '../../../utils/formatters.dart';
 
-/// Kartu hijau utama saldo listrik prabayar di Dashboard (DB-01).
 class BalanceSummaryCard extends StatelessWidget {
   final MeterReading? latestReading;
   final ElectricityProfile? profile;

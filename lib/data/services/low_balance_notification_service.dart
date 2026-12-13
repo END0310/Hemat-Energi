@@ -7,9 +7,6 @@ import '../../domain/services/balance_estimator.dart';
 import '../../utils/formatters.dart';
 import 'database_helper.dart';
 
-/// Layanan Notifikasi Lokal Modul 1 (NTF-01: Peringatan Saldo Token Rendah)
-/// Mengirimkan local notification apabila tersedia minimal 2 catatan meter
-/// dan estimasi sisa hari <= ambang batas (default: 2 hari), maksimal 1 kali per hari.
 class LowBalanceNotificationService {
   LowBalanceNotificationService._();
   static final LowBalanceNotificationService instance = LowBalanceNotificationService._();
@@ -37,7 +34,6 @@ class LowBalanceNotificationService {
     }
   }
 
-  /// Mengevaluasi kondisi saldo dan memicu notifikasi lokal bila memenuhi syarat NTF-01.
   Future<bool> checkAndNotify({
     required int userId,
     required double? latestBalanceKwh,
@@ -61,7 +57,6 @@ class LowBalanceNotificationService {
           '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
       final prefKey = '${AppConstants.keyLastLowBalanceNotifDate}_$userId';
 
-      // Pencegahan duplikasi: hanya kirim maksimal 1 kali di tanggal yang sama
       if (prefs.getString(prefKey) == todayKey) {
         return false;
       }
@@ -72,7 +67,6 @@ class LowBalanceNotificationService {
           'hanya cukup untuk ±${AppFormatters.formatKwh(remainingDays)} hari lagi. '
           'Segera siapkan pembelian token.';
 
-      // Simpan ke riwayat notifikasi lokal aplikasi
       await DatabaseHelper.instance.insertNotification(
         AppNotificationItem(
           title: title,
@@ -83,7 +77,6 @@ class LowBalanceNotificationService {
         ),
       );
 
-      // Tampilkan di status bar perangkat Android
       if (!kIsWeb) {
         await init();
         if (_isInitialized) {

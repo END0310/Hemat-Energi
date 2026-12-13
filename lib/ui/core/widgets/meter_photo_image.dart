@@ -6,8 +6,6 @@ import 'package:flutter/material.dart';
 import '../../../config/app_constants.dart';
 import '../../../data/services/api_client.dart';
 
-/// Menampilkan foto bukti meteran baik yang tersimpan di server (`/uploads/...`)
-/// maupun file lokal hasil tangkapan kamera/galeri sebelum diunggah.
 class MeterPhotoImage extends StatelessWidget {
   final String? fotoPath;
   final double? width;

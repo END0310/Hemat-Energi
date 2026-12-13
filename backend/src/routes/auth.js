@@ -25,10 +25,6 @@ function isValidUsername(value) {
   return /^[a-zA-Z0-9._]{3,30}$/.test(value.trim());
 }
 
-/**
- * AUTH-01: POST /api/auth/register
- * Mendaftarkan 1 akun baru dengan Username unik DAN Email unik yang saling terhubung.
- */
 router.post('/register', async (req, res, next) => {
   try {
     const nama = (req.body.nama || '').trim();
@@ -106,10 +102,6 @@ router.post('/register', async (req, res, next) => {
   }
 });
 
-/**
- * AUTH-02: POST /api/auth/login
- * Pengguna dapat login memakai Email ATAU Username menuju 1 akun yang sama.
- */
 router.post('/login', async (req, res, next) => {
   try {
     const rawIdentifier =
@@ -164,10 +156,6 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
-/**
- * AUTH-04: GET /api/auth/me
- * Mengambil profil akun pengguna berdasarkan token JWT aktif.
- */
 router.get('/me', authenticateToken, async (req, res, next) => {
   try {
     const [rows] = await pool.execute(
@@ -190,10 +178,6 @@ router.get('/me', authenticateToken, async (req, res, next) => {
   }
 });
 
-/**
- * AUTH-04: PUT /api/auth/me
- * Mengubah nama profil pengguna yang sedang login.
- */
 router.put('/me', authenticateToken, async (req, res, next) => {
   try {
     const nama = (req.body.nama || '').trim();
@@ -219,10 +203,6 @@ router.put('/me', authenticateToken, async (req, res, next) => {
   }
 });
 
-/**
- * FCM: PUT /api/auth/fcm-token
- * Menyimpan atau memperbarui FCM device token HP pengguna yang sedang login ke MySQL.
- */
 router.put('/fcm-token', authenticateToken, async (req, res, next) => {
   try {
     const fcmToken = req.body.fcm_token ? String(req.body.fcm_token).trim() : null;

@@ -1,4 +1,3 @@
-/// DTO respons REST API untuk endpoint `GET /api/tokens/summary`.
 class TokenSummaryResponse {
   final int count;
   final double totalNominal;

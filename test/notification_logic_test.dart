@@ -4,7 +4,6 @@ import 'package:hemat_energi/domain/services/energy_calculator_service.dart';
 void main() {
   group('Notifikasi Modul 2: Kenaikan Konsumsi & Ambang Batas Tests', () {
     test('Perhitungan persentase kenaikan konsumsi terhadap baseline rata-rata', () {
-      // Contoh PRD: Rata-rata 4 kWh/hari, hari ini 6 kWh -> Naik 50%
       final percent = EnergyCalculatorService.calculatePercentageIncrease(
         todayConsumption: 6.0,
         baselineAverage: 4.0,
@@ -13,7 +12,6 @@ void main() {
     });
 
     test('Konsumsi melampaui ambang batas 30% harus memicu peringatan (true)', () {
-      // Rata-rata 4.0 kWh, hari ini 6.0 kWh -> Kenaikan 50% >= 30% threshold
       final shouldTrigger = EnergyCalculatorService.shouldTriggerIncreaseNotification(
         todayConsumption: 6.0,
         baselineAverage: 4.0,
@@ -23,7 +21,6 @@ void main() {
     });
 
     test('Konsumsi di bawah ambang batas 30% tidak memicu peringatan (false)', () {
-      // Rata-rata 4.0 kWh, hari ini 4.8 kWh -> Kenaikan 20% < 30% threshold
       final shouldTrigger = EnergyCalculatorService.shouldTriggerIncreaseNotification(
         todayConsumption: 4.8,
         baselineAverage: 4.0,

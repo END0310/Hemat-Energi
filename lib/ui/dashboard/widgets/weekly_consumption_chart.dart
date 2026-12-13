@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../../config/app_constants.dart';
 
-/// Visualisasi 1 (DB-02): Grafik batang konsumsi aktual 7 hari + tren perbandingan periode.
 class WeeklyConsumptionChart extends StatelessWidget {
   final Map<DateTime, double> sevenDayConsumption;
   final double? periodComparisonPercent;

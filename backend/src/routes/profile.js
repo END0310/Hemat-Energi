@@ -6,7 +6,7 @@ const router = express.Router();
 
 async function getProfileWithTariff(userId) {
   const [rows] = await pool.execute(
-    `SELECT 
+    `SELECT
        ep.id,
        ep.user_id,
        ep.kategori,
@@ -36,10 +36,6 @@ async function getProfileWithTariff(userId) {
   };
 }
 
-/**
- * FR-01: GET /api/profile
- * Mengambil profil listrik milik pengguna yang sedang login.
- */
 router.get('/', authenticateToken, async (req, res, next) => {
   try {
     const profile = await getProfileWithTariff(req.user.id);
@@ -52,10 +48,6 @@ router.get('/', authenticateToken, async (req, res, next) => {
   }
 });
 
-/**
- * Handler simpan/ubah profil listrik (dipakai oleh POST dan PUT /api/profile).
- * Memastikan kombinasi kategori + daya tersedia di tabel tarif resmi PLN (tanpa menebak tarif).
- */
 async function upsertProfile(req, res, next) {
   try {
     const kategori = (req.body.kategori || '').trim();
@@ -107,10 +99,6 @@ async function upsertProfile(req, res, next) {
 router.post('/', authenticateToken, upsertProfile);
 router.put('/', authenticateToken, upsertProfile);
 
-/**
- * FR-01: DELETE /api/profile
- * Mereset / menghapus profil listrik pengguna.
- */
 router.delete('/', authenticateToken, async (req, res, next) => {
   try {
     await pool.execute('DELETE FROM electricity_profiles WHERE user_id = ?', [req.user.id]);

@@ -19,7 +19,6 @@ import 'simulation_screen.dart';
 import 'target_form_screen.dart';
 import 'target_screen.dart';
 
-/// Halaman utama Modul 3 (tab "Hemat" di bottom navigation — Layar 13 Penghematan).
 class SavingScreen extends StatefulWidget {
   const SavingScreen({super.key});
 
@@ -45,7 +44,6 @@ class _SavingScreenState extends State<SavingScreen> {
     if (mounted) setState(() {});
   }
 
-  /// Buka halaman lain, lalu refresh ringkasan saat kembali.
   Future<void> _buka(Widget page) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
     if (!mounted) return;
@@ -150,7 +148,6 @@ class _SavingScreenState extends State<SavingScreen> {
     SavingTarget? target,
     ElectricityProvider electricity,
   ) {
-    // Belum ada target untuk pengguna ini.
     if (target == null) {
       return SavingCard(
         child: Column(
@@ -221,7 +218,6 @@ class _SavingScreenState extends State<SavingScreen> {
 
     return Column(
       children: [
-        // Kartu 1: Target periode aktif
         SavingCard(
           onTap: () => _buka(const TargetScreen()),
           child: Column(
@@ -329,7 +325,6 @@ class _SavingScreenState extends State<SavingScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Kartu 2: Estimasi akhir periode (ketuk untuk cek & kirim notifikasi FCM NTF-03)
         SavingCard(
           onTap: () => _cekNotifikasi(target),
           color: isWarning
@@ -387,7 +382,6 @@ class _SavingScreenState extends State<SavingScreen> {
           ),
         ),
 
-        // Kartu 3: Ringkasan cepat Evaluasi Penghematan (FR-12)
         if (punyaDataAktual) ...[
           const SizedBox(height: 12),
           SavingCard(

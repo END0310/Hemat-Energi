@@ -9,7 +9,7 @@ void main() {
 
       expect(salt1.isNotEmpty, true);
       expect(salt2.isNotEmpty, true);
-      expect(salt1, isNot(equals(salt2))); // Dua salt acak tidak boleh sama
+      expect(salt1, isNot(equals(salt2)));
     });
 
     test('hashPassword produces consistent hash for same password and salt', () {

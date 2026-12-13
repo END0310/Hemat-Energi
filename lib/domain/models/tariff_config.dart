@@ -2,7 +2,7 @@ class TariffConfig {
   final int? id;
   final String kategori;
   final int daya;
-  final double tarif; // Rp per kWh
+  final double tarif;
 
   const TariffConfig({
     this.id,

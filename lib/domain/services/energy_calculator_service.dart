@@ -4,8 +4,6 @@ import '../models/meter_reading.dart';
 import '../models/token_purchase.dart';
 
 class EnergyCalculatorService {
-  /// FR-06: Menghitung estimasi konsumsi harian (kWh)
-  /// Rumus: (Watt * Jam * Jumlah) / 1000
   static double calculateDailyKwh({
     required double powerWatt,
     required double dailyHours,
@@ -15,15 +13,11 @@ class EnergyCalculatorService {
     return (powerWatt * dailyHours * quantity) / 1000.0;
   }
 
-  /// FR-06: Menghitung estimasi konsumsi bulanan (kWh)
-  /// Rumus: kWh/hari * 30
   static double calculateMonthlyKwh(double dailyKwh) {
     if (dailyKwh <= 0) return 0.0;
     return dailyKwh * 30.0;
   }
 
-  /// FR-06: Menghitung estimasi biaya listrik
-  /// Rumus: kWh * Tarif
   static double calculateCost({
     required double kwh,
     required double tariffPerKwh,
@@ -32,18 +26,11 @@ class EnergyCalculatorService {
     return kwh * tariffPerKwh;
   }
 
-  /// FR-07: Menghitung konsumsi aktual antara dua catatan meter
-  /// Rumus PRD:
-  /// Jika ada token masuk selama periode:
-  ///   Konsumsi aktual = Saldo awal + Total kWh token masuk - Saldo akhir
-  /// Jika tidak ada token masuk:
-  ///   Konsumsi aktual = Saldo sebelumnya - Saldo sekarang
   static PeriodConsumption calculatePeriodConsumption({
     required MeterReading previousReading,
     required MeterReading currentReading,
     required List<TokenPurchase> allTokens,
   }) {
-    // Cari token yang dibeli di antara waktu previousReading dan currentReading
     final start = previousReading.readingDate;
     final end = currentReading.readingDate;
 
@@ -75,7 +62,6 @@ class EnergyCalculatorService {
           '${actualKwh.toStringAsFixed(2)} kWh';
     }
 
-    // Hitung jumlah hari periode (minimal 1 hari untuk mencegah pembagian dengan nol)
     final diffInSeconds = end.difference(start).inSeconds;
     final double daysExact = diffInSeconds / 86400.0;
     final int periodDays = daysExact < 1.0 ? 1 : daysExact.round();
@@ -95,9 +81,8 @@ class EnergyCalculatorService {
     );
   }
 
-  /// Menghitung semua periode konsumsi historis dari daftar meter readings
   static List<PeriodConsumption> calculateAllPeriods({
-    required List<MeterReading> sortedReadingsAsc, // Terurut dari terlama ke terbaru
+    required List<MeterReading> sortedReadingsAsc,
     required List<TokenPurchase> allTokens,
   }) {
     final List<PeriodConsumption> results = [];
@@ -116,7 +101,6 @@ class EnergyCalculatorService {
     return results;
   }
 
-  /// Menghitung rata-rata konsumsi harian dari seluruh periode valid (Baseline)
   static double calculateBaselineDailyAverage(List<PeriodConsumption> periods) {
     final validPeriods = periods.where((p) => !p.isNegative && p.actualKwh >= 0).toList();
     if (validPeriods.isEmpty) return 0.0;
@@ -135,21 +119,17 @@ class EnergyCalculatorService {
     return totalKwh / totalDays;
   }
 
-  /// FR-08: Analisis & Peringkat Perangkat
-  /// Mengurutkan perangkat dari estimasi konsumsi kWh terbesar ke terkecil
   static List<DeviceConsumptionRanking> rankDevices({
     required List<Device> devices,
     required double tariffPerKwh,
   }) {
     if (devices.isEmpty) return [];
 
-    // Hitung total konsumsi harian semua perangkat
     final double totalDailyKwh = devices.fold(
       0.0,
       (sum, dev) => sum + dev.dailyKwh,
     );
 
-    // Salin dan urutkan berdasarkan dailyKwh descending
     final sortedDevices = List<Device>.from(devices)
       ..sort((a, b) => b.dailyKwh.compareTo(a.dailyKwh));
 
@@ -171,8 +151,6 @@ class EnergyCalculatorService {
     });
   }
 
-  /// Notifikasi Modul 2: Evaluasi kenaikan konsumsi terhadap baseline rata-rata
-  /// Rumus kenaikan: ((Konsumsi hari ini - Rata-rata) / Rata-rata) * 100%
   static double calculatePercentageIncrease({
     required double todayConsumption,
     required double baselineAverage,
@@ -181,7 +159,6 @@ class EnergyCalculatorService {
     return ((todayConsumption - baselineAverage) / baselineAverage) * 100.0;
   }
 
-  /// Memeriksa apakah kenaikan konsumsi memenuhi syarat peringatan notifikasi
   static bool shouldTriggerIncreaseNotification({
     required double todayConsumption,
     required double baselineAverage,
@@ -195,7 +172,6 @@ class EnergyCalculatorService {
     return increase >= thresholdPercent;
   }
 
-  /// Menghasilkan 7 titik data konsumsi mingguan untuk grafik sesuai UI & UX Frame 04
   static List<DailyChartPoint> generateWeeklyChartPoints({
     required List<PeriodConsumption> periods,
     DateTime? referenceDate,
@@ -203,14 +179,12 @@ class EnergyCalculatorService {
     final now = referenceDate ?? DateTime.now();
     final List<DailyChartPoint> points = [];
 
-    // 7 hari ke belakang termasuk hari ini
     final dayNames = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
     for (int i = 6; i >= 0; i--) {
       final day = DateTime(now.year, now.month, now.day).subtract(Duration(days: i));
       final dayLabel = dayNames[day.weekday % 7];
 
-      // Cari apakah ada periode konsumsi yang jatuh pada tanggal ini
       double kwhOnThisDay = 0.0;
       for (final p in periods) {
         final pDate = p.currentReading.readingDate;

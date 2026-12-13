@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../data/repositories/notification_repository.dart';
 import '../../../domain/models/app_notification_item.dart';
 
-/// ViewModel MVVM untuk halaman Riwayat Notifikasi (NTF-01, NTF-02, NTF-03).
-/// Memastikan `NotificationsScreen` tidak pernah memanggil `DatabaseHelper` secara langsung.
 class NotificationViewModel extends ChangeNotifier {
   final NotificationRepository _repo;
 

@@ -1,6 +1,5 @@
 import '../../config/app_constants.dart';
 
-/// Status kondisi saldo token listrik
 enum BalanceStatus {
   aman,
   waspada,
@@ -8,11 +7,7 @@ enum BalanceStatus {
   belumCukupData,
 }
 
-/// BalanceEstimator menangani perhitungan estimasi sisa hari saldo listrik
-/// dan penentuan status kelayakan notifikasi saldo rendah.
 class BalanceEstimator {
-  /// Menghitung estimasi sisa hari: Saldo kWh terakhir ÷ rata-rata konsumsi kWh/hari
-  /// Contoh PRD: 6 kWh ÷ 4 kWh/hari = 1,5 hari
   static double? calculateRemainingDays({
     required double? latestBalanceKwh,
     required double? averageDailyConsumptionKwh,
@@ -25,7 +20,6 @@ class BalanceEstimator {
     return latestBalanceKwh / averageDailyConsumptionKwh;
   }
 
-  /// Menentukan status kondisi saldo token
   static BalanceStatus getStatus(double? remainingDays) {
     if (remainingDays == null) {
       return BalanceStatus.belumCukupData;
@@ -39,7 +33,6 @@ class BalanceEstimator {
     return BalanceStatus.aman;
   }
 
-  /// Label teks untuk ditampilkan pada badge status UI
   static String getStatusLabel(BalanceStatus status) {
     switch (status) {
       case BalanceStatus.aman:
@@ -53,9 +46,6 @@ class BalanceEstimator {
     }
   }
 
-  /// Memeriksa apakah memenuhi syarat pengiriman notifikasi saldo rendah (NTF-01)
-  /// - Minimal 2 catatan meter (memiliki baseline)
-  /// - Sisa hari <= ambang batas (default 2 hari)
   static bool shouldTriggerLowBalanceNotification({
     required double? remainingDays,
     required int meterReadingsCount,

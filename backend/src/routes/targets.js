@@ -6,12 +6,10 @@ const { sendPushToUser } = require('../services/fcmService');
 const router = express.Router();
 router.use(authenticateToken);
 
-// Pencegahan duplikasi otomatis di memori server (maksimal 1 push otomatis per hari per target+status)
 const sentFcmCache = new Map();
 
 function toMysqlDate(dateInput) {
   if (!dateInput) return null;
-  // Jika sudah berformat YYYY-MM-DD, pakai langsung agar tidak bergeser zona waktu UTC
   const str = String(dateInput).trim();
   const isoDateMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (isoDateMatch) {
@@ -57,7 +55,6 @@ function formatTargetRow(row) {
     konsumsi_baseline_kwh: baseline,
     target_persen: persen,
     target_konsumsi_kwh: targetKwh,
-    // Alias agar kompatibel penuh dengan model SavingTarget di Flutter
     konsumsi_sebelumnya: baseline,
     persen_hemat: persen,
     target_konsumsi: targetKwh,
@@ -66,10 +63,6 @@ function formatTargetRow(row) {
   };
 }
 
-/**
- * Menghitung konsumsi aktual pengguna dalam rentang tanggal target [periodeMulai .. periodeSelesai]
- * berdasarkan catatan meter & pembelian token di MySQL (sesuai rumus PRD Bagian 2.8).
- */
 async function calculateActualConsumptionInPeriod(userId, startDate, endDate) {
   const [readings] = await pool.execute(
     'SELECT tanggal, saldo_kwh FROM meter_readings WHERE user_id = ? ORDER BY tanggal ASC',
@@ -117,7 +110,7 @@ async function calculateActualConsumptionInPeriod(userId, startDate, endDate) {
       .reduce((sum, t) => sum + Number(t.kwh_token), 0);
 
     const used = prevSaldo + addedKwh - currSaldo;
-    if (used < 0) continue; // Abaikan periode negatif sesuai aturan penjaga data PRD 2.8
+    if (used < 0) continue;
     hasValidPeriod = true;
 
     if (currTime < periodStartMs || prevTime > periodEndMs) continue;
@@ -138,11 +131,6 @@ async function calculateActualConsumptionInPeriod(userId, startDate, endDate) {
   return hasValidPeriod ? totalInPeriod : null;
 }
 
-/**
- * NTF-03 (via FCM): Mengevaluasi status target penghematan pengguna
- * ('berisiko', 'hampir_tercapai', atau 'tercapai') sesuai PRD Bagian 2.8 & NFR-06,
- * lalu mengirimkan Push Notification FCM ke topik `user_<userId>`.
- */
 async function evaluateSavingTargetFcm({ userId, targetRow, overrideActualKwh = null, force = false }) {
   try {
     const mulai = parseDateOnlyLocal(targetRow.periode_mulai);
@@ -171,7 +159,6 @@ async function evaluateSavingTargetFcm({ userId, targetRow, overrideActualKwh = 
       konsumsiAktual = await calculateActualConsumptionInPeriod(userId, mulai, selesai);
     }
 
-    // Jika belum ada minimal 2 catatan meter (belum ada konsumsi aktual yang valid), tunda notifikasi
     if (konsumsiAktual === null) {
       return { status: 'belum_cukup_data', sent: false };
     }
@@ -259,10 +246,6 @@ async function evaluateSavingTargetFcm({ userId, targetRow, overrideActualKwh = 
   }
 }
 
-/**
- * FR-09: GET /api/targets
- * Mengambil seluruh daftar target penghematan milik pengguna yang sedang login.
- */
 router.get('/', async (req, res, next) => {
   try {
     const [rows] = await pool.execute(
@@ -284,10 +267,6 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-/**
- * FR-09: POST /api/targets
- * Membuat target penghematan baru untuk pengguna yang sedang login.
- */
 router.post('/', async (req, res, next) => {
   try {
     const periodeMulai = toMysqlDate(req.body.periode_mulai);
@@ -325,7 +304,6 @@ router.post('/', async (req, res, next) => {
       });
     }
 
-    // Rumus PRD 2.8: Target konsumsi = Konsumsi sebelumnya × (1 − % target hemat)
     const rawTarget =
       req.body.target_konsumsi_kwh ?? req.body.target_konsumsi;
     const targetKwh =
@@ -357,7 +335,6 @@ router.post('/', async (req, res, next) => {
       [result.insertId, req.user.id]
     );
 
-    // Evaluasi pengiriman Push Notification FCM (NTF-03) secara non-blocking
     evaluateSavingTargetFcm({ userId: req.user.id, targetRow: rows[0] });
 
     return res.status(201).json({
@@ -369,10 +346,6 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-/**
- * FR-09: PUT /api/targets/:id
- * Mengubah target penghematan milik pengguna yang sedang login.
- */
 router.put('/:id', async (req, res, next) => {
   try {
     const targetId = Number(req.params.id);
@@ -459,7 +432,6 @@ router.put('/:id', async (req, res, next) => {
       [targetId, req.user.id]
     );
 
-    // Evaluasi pengiriman Push Notification FCM (NTF-03) secara non-blocking
     evaluateSavingTargetFcm({ userId: req.user.id, targetRow: rows[0] });
 
     return res.json({
@@ -471,10 +443,6 @@ router.put('/:id', async (req, res, next) => {
   }
 });
 
-/**
- * FR-09: DELETE /api/targets/:id
- * Menghapus target penghematan milik pengguna yang sedang login.
- */
 router.delete('/:id', async (req, res, next) => {
   try {
     const targetId = Number(req.params.id);
@@ -507,12 +475,6 @@ router.delete('/:id', async (req, res, next) => {
   }
 });
 
-/**
- * NTF-03 (FCM): POST /api/targets/:id/notify
- * Mengevaluasi status target penghematan terhadap konsumsi aktual dan memicu
- * pengiriman Push Notification FCM dari server Express apabila berstatus
- * 'berisiko', 'hampir_tercapai', atau 'tercapai'.
- */
 router.post('/:id/notify', async (req, res, next) => {
   try {
     const targetId = Number(req.params.id);

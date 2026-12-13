@@ -61,7 +61,6 @@ class MeterScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Card Saldo Meter Terakhir
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 18),
@@ -123,7 +122,6 @@ class MeterScreen extends StatelessWidget {
             ),
             const SizedBox(height: 14),
 
-            // Card Tren Konsumsi Periode Terakhir
             if (latestPeriod != null) ...[
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -196,7 +194,6 @@ class MeterScreen extends StatelessWidget {
               const SizedBox(height: 24),
             ],
 
-            // Section Catatan Terbaru
             const Text(
               'Catatan terbaru',
               style: TextStyle(
@@ -246,7 +243,6 @@ class MeterScreen extends StatelessWidget {
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
                   final reading = readings[index];
-                  // Cari apakah ada periode yang berakhir di reading ini
                   final matchingPeriod = periods.where((p) => p.currentReading.id == reading.id).toList();
                   final periodInfo = matchingPeriod.isNotEmpty ? matchingPeriod.first : null;
 

@@ -4,9 +4,6 @@ const authenticateToken = require('../middleware/auth');
 
 const router = express.Router();
 
-/**
- * Mengonversi baris tabel MySQL `devices` menjadi objek JSON bersih sesuai PRD Lampiran B & C.
- */
 function formatDeviceRow(row) {
   const watt = Number(row.watt);
   const jumlah = Number(row.jumlah);
@@ -27,10 +24,6 @@ function formatDeviceRow(row) {
   };
 }
 
-/**
- * Validasi payload perangkat (mendukung nama field MySQL `nama, watt, jumlah, jam_per_hari`
- * maupun alias Flutter `name, power_watt, quantity, daily_hours`).
- */
 function parseAndValidateDeviceBody(body = {}) {
   const rawNama = body.nama ?? body.name ?? '';
   const nama = String(rawNama).trim();
@@ -65,13 +58,8 @@ function parseAndValidateDeviceBody(body = {}) {
   };
 }
 
-// Seluruh endpoint /api/devices wajib membawa JWT Bearer Token
 router.use(authenticateToken);
 
-/**
- * FR-05: GET /api/devices
- * Mengambil seluruh daftar perangkat elektronik milik pengguna yang sedang login.
- */
 router.get('/', async (req, res, next) => {
   try {
     const [rows] = await pool.execute(
@@ -91,10 +79,6 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-/**
- * FR-05: POST /api/devices
- * Menambahkan perangkat elektronik baru milik pengguna yang sedang login.
- */
 router.post('/', async (req, res, next) => {
   try {
     const parsed = parseAndValidateDeviceBody(req.body);
@@ -129,10 +113,6 @@ router.post('/', async (req, res, next) => {
   }
 });
 
-/**
- * FR-05: PUT /api/devices/:id
- * Memperbarui spesifikasi perangkat elektronik milik pengguna yang sedang login.
- */
 router.put('/:id', async (req, res, next) => {
   try {
     const deviceId = Number(req.params.id);
@@ -183,10 +163,6 @@ router.put('/:id', async (req, res, next) => {
   }
 });
 
-/**
- * FR-05: DELETE /api/devices/:id
- * Menghapus perangkat elektronik milik pengguna yang sedang login.
- */
 router.delete('/:id', async (req, res, next) => {
   try {
     const deviceId = Number(req.params.id);

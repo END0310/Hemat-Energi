@@ -2,13 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../config/app_constants.dart';
 import '../../../domain/services/saving_calculator.dart';
 
-/// Widget kecil yang dipakai berulang di layar Modul 3.
-/// Mengikuti Design System Hemat Energi v1.0:
-/// - Radius : 10 input · 14 card · 18 dialog
-/// - Spacing: 4 · 8 · 12 · 16 · 24 · 32
-/// - Elevasi: border dulu, tanpa shadow
-/// - Tap target minimal 44 x 44
-
 class SavingText {
   static const heading = TextStyle(
     fontFamily: 'Inter', fontSize: 24, fontWeight: FontWeight.w600,
@@ -30,7 +23,6 @@ class SavingText {
   );
 }
 
-/// App bar putih dengan garis bawah (mendukung subtitle atau tombol kanan).
 class SavingAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String title;
   final String? subtitle;
@@ -87,7 +79,6 @@ class SavingAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// Kartu radius 14 dengan border (warna bisa diganti untuk kartu hijau/kuning).
 class SavingCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
@@ -126,7 +117,6 @@ class SavingCard extends StatelessWidget {
   }
 }
 
-/// Baris label kiri - nilai kanan.
 class InfoRow extends StatelessWidget {
   final String label;
   final String value;
@@ -147,7 +137,6 @@ class InfoRow extends StatelessWidget {
   }
 }
 
-/// Label kecil "Estimasi" / "Aktual" agar dua jenis konsumsi selalu dibedakan.
 class KonsumsiBadge extends StatelessWidget {
   final bool estimasi;
 
@@ -177,7 +166,6 @@ class KonsumsiBadge extends StatelessWidget {
   }
 }
 
-/// Banner status (seperti komponen "Target aman" pada design system).
 class StatusBanner extends StatelessWidget {
   final IconData icon;
   final Color color;
@@ -194,7 +182,6 @@ class StatusBanner extends StatelessWidget {
     this.backgroundColor = AppConstants.primaryLightGreen,
   });
 
-  /// Membuat banner otomatis dari [TargetStatus].
   factory StatusBanner.fromStatus(TargetStatus status, {String? customSubtitle}) {
     final info = statusInfo(status);
     final isWarning = status == TargetStatus.berisiko || status == TargetStatus.tidakTercapai;
@@ -240,7 +227,6 @@ class StatusBanner extends StatelessWidget {
   }
 }
 
-/// Label, warna, ikon, dan keterangan untuk setiap status target.
 class StatusInfo {
   final String label;
   final String keterangan;

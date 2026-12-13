@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../config/app_constants.dart';
 import '../../../utils/formatters.dart';
 
-/// Kartu ringkasan pengeluaran token bulan ini, estimasi biaya bulanan, & total belanja (DB-01).
 class FinancialSummaryCard extends StatelessWidget {
   final double monthlyNominal;
   final double monthlyKwh;

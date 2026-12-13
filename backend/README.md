@@ -1,55 +1,33 @@
-# Backend Server — Hemat Energi (SDG 7)
+# Backend REST API — Hemat Energi (SDG 7)
 
-Server REST API berbasis **Node.js + Express + MySQL** untuk aplikasi mobile **Hemat Energi**.
+Layanan REST API berbasis **Node.js, Express, dan MySQL** untuk aplikasi mobile **Hemat Energi**.
 
----
+## Menjalankan Server
 
-## 1. Persiapan & Menjalankan Server (Otomatis Tanpa Import Manual!)
-
-Anda dan teman kelompok **tidak perlu membuka phpMyAdmin atau meng-import SQL secara manual**. Server sudah dilengkapi **Auto-Migration** yang otomatis membuat database `hemat_energi`, ke-8 tabel, dan mengisi tarif resmi PLN begitu server dinyalakan.
-
-Langkah-langkahnya cukup:
-
-1. Buka **XAMPP Control Panel** atau **Laragon**, lalu klik **Start** pada **MySQL**.
-2. Jika baru pertama kali clone/pull di laptop masing-masing, salin `.env.example` menjadi `.env`:
+1. Pastikan layanan **MySQL** sudah aktif.
+2. Salin berkas `.env.example` menjadi `.env` dan sesuaikan kredensial database serta `JWT_SECRET`:
    ```bash
    cp .env.example .env
    ```
-   *(Sesuaikan `DB_PASSWORD=` di `.env` hanya jika MySQL di laptop Anda memakai password).*
-3. Buka terminal di folder `hemat_energi/backend`, lalu jalankan:
+3. (Opsional untuk Push Notification FCM) Simpan berkas kunci Service Account Firebase Admin SDK sebagai `serviceAccountKey.json` pada direktori `backend/`.
+4. Instal paket dan jalankan server:
    ```bash
-   # Instal paket npm (cukup 1 kali di awal)
    npm install
-
-   # Jalankan server (sekaligus otomatis menjalankan auto-migration!)
    npm run dev
    ```
-   *(Atau jika ingin menjalankan migrasi saja tanpa menyalakan server: `npm run migrate`).*
+   Server akan menjalankan *auto-migration* dari `schema.sql` secara otomatis untuk menyiapkan database `hemat_energi`, seluruh tabel relasional, dan data tarif resmi PLN.
 
-4. Cek di browser: buka **`http://localhost:3000/api/health`**.
-   Jika berhasil, akan tampil:
-   ```json
-   {
-     "success": true,
-     "data": {
-       "service": "Hemat Energi API",
-       "database": "connected"
-     }
-   }
-   ```
+## Daftar Endpoint Utama
 
----
-
-## 2. Jika Nanti Ada Perubahan Struktur Tabel
-
-Jika di tengah pengembangan ada penambahan kolom baru:
-- Buat file `.sql` baru di dalam folder `backend/migrations/` (contoh: `backend/migrations/001_tambah_kolom.sql`).
-- Saat teman satu tim melakukan `git pull` dan menjalankan `npm run dev`, file migrasi baru tersebut **otomatis dieksekusi satu kali** (tercatat di tabel `schema_migrations`) tanpa menghapus isi data yang sudah ada di laptop mereka.
-
----
-
-## 3. Pembagian File Route untuk Tim
-
-- **Zikri (Auth & Modul 1):** `auth.js`, `tariffs.js`, `profile.js`, `tokens.js`, `meterReadings.js` *(sudah selesai)*
-- **Kevin (Modul 2):** Silakan lengkapi CRUD perangkat di `src/routes/devices.js`
-- **Fauzin (Modul 3):** Silakan lengkapi CRUD target & simulasi di `src/routes/targets.js` dan `src/routes/simulations.js`
+| Grup Endpoint | Path Dasar | Keterangan |
+| --- | --- | --- |
+| Health Check | `GET /api/health` | Status layanan server dan koneksi MySQL |
+| Autentikasi | `/api/auth` | Registrasi (`POST /register`), Login (`POST /login`), Profil (`GET`, `PUT /me`) |
+| Tarif PLN | `GET /api/tariffs` | Daftar golongan, daya VA, dan tarif resmi PLN |
+| Profil Listrik | `/api/profile` | Buat/perbarui (`POST`), lihat (`GET`), dan reset (`DELETE`) profil listrik |
+| Pembelian Token | `/api/tokens` | CRUD pembelian token, filter tanggal, dan ringkasan pengeluaran (`GET /summary`) |
+| Catatan Meter | `/api/meter-readings` | CRUD pencatatan saldo meter beserta unggah foto bukti (`multipart/form-data`) |
+| Perangkat | `/api/devices` | CRUD daftar perangkat elektronik pengguna |
+| Target Hemat | `/api/targets` | CRUD target penghematan dan evaluasi pemicu notifikasi (`POST /:id/notify`) |
+| Simulasi Hemat | `/api/simulations` | CRUD skenario simulasi penghematan perangkat |
+| Notifikasi FCM | `/api/notifications` | Status FCM, registrasi token, dan evaluasi peringatan kenaikan konsumsi |

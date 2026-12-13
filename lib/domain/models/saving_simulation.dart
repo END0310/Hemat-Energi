@@ -1,15 +1,11 @@
-/// Entity Saving Simulation (Modul 3 - FR-10).
-///
-/// Semua angka di sini adalah ESTIMASI (dihitung dari data perangkat Modul 2
-/// dan tarif profil listrik Modul 1), bukan konsumsi aktual.
 class SavingSimulation {
   final int? id;
   final int userId;
   final int deviceId;
-  final String namaPerangkat; // disimpan agar riwayat tetap terbaca
-  final double jamDikurangi; // pengurangan_jam_per_hari (jam/hari)
-  final double kwhHematBulanan; // estimasi_kwh_hemat_bulan (kWh/bulan)
-  final double biayaHemat; // estimasi_biaya_hemat (Rp/bulan)
+  final String namaPerangkat;
+  final double jamDikurangi;
+  final double kwhHematBulanan;
+  final double biayaHemat;
   final DateTime dibuatPada;
 
   SavingSimulation({
@@ -27,7 +23,6 @@ class SavingSimulation {
   double get estimasiKwhHematBulan => kwhHematBulanan;
   double get estimasiBiayaHemat => biayaHemat;
 
-  /// Map untuk penyimpanan cache SQLite (`saving_simulations`).
   Map<String, dynamic> toMap() {
     return {
       if (id != null) 'id': id,
@@ -41,7 +36,6 @@ class SavingSimulation {
     };
   }
 
-  /// Payload JSON untuk pengiriman ke REST API (`/api/simulations`).
   Map<String, dynamic> toApiBody({
     double? watt,
     int? jumlah,

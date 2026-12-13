@@ -1,8 +1,6 @@
 import '../../domain/models/app_notification_item.dart';
 import '../services/database_helper.dart';
 
-/// Repository Notifikasi (SSOT untuk riwayat notifikasi lokal SQLite).
-/// Memisahkan `NotificationsScreen` dari ketergantungan langsung ke `DatabaseHelper`.
 class NotificationRepository {
   NotificationRepository({DatabaseHelper? dbHelper})
       : _dbHelper = dbHelper ?? DatabaseHelper.instance;
